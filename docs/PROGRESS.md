@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0–8
-- **Sıradaki adım:** Faz 9 — YZ değerlendirme ve onay
+- **Tamamlanan fazlar:** Faz 0–9
+- **Sıradaki adım:** Faz 10 — Puan tablosu ve son rötuş
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -45,7 +45,7 @@
 - [x] Oturum oluşturma, Storage'a doğrudan yükleme, eşleştirme ekranı, kayıt bazlı transkript orkestrasyonu, birleşik transkript görünümü.
 
 ## Faz 9 — YZ değerlendirme ve onay
-- [ ] Değerlendirme endpoint'i, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla.
+- [x] Değerlendirme endpoint'i, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla.
 
 ## Faz 10 — Puan tablosu ve son rötuş
 - [ ] Leaderboard (öğretmen + öğrenci), boş/hata/yükleniyor durumları, 7.3 sızıntı kontrol listesi, README.
@@ -64,6 +64,7 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 9 tamamlandı (değerlendirme orkestrasyonu, maskeleme + alıntı doğrulama, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla, score_entries).
 - **2026-11-28:** Faz 7–8 tamamlandı (gruplama önizleme/karıştır/yayınla, Grubum kartı; oturum, signed URL ile doğrudan Storage yükleme, eşleştirme ekranı, kayıt bazlı transkript orkestrasyonu, mock demo kayıtları).
 - **2026-11-28:** Faz 6 tamamlandı (başlat/kapat, sunucu saati, autosave, lazy finalize, useExamLockdown + ihlal API'leri, Realtime+polling canlı izleme, sonuçlar + dilimler, öğrenci aktif test kartı).
 - **2026-11-28:** Faz 5 tamamlandı (soru CRUD + QB-09 kilidi, sıralama testi oluşturma/doğrulama/yayınlama, konu adım göstergesi).

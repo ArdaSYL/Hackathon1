@@ -123,3 +123,35 @@ export const recordingPatchSchema = z.object({
   offsetSeconds: z.number().min(-3600).max(3600).optional(),
   ignored: z.boolean().optional(),
 });
+
+const rubricScore = z.number().int().min(0).max(10);
+export const evaluationPatchSchema = z.object({
+  scores: z
+    .object({
+      concept_accuracy: rubricScore,
+      coverage: rubricScore,
+      clarity: rubricScore,
+      participation: rubricScore,
+    })
+    .optional(),
+  misconceptions: z
+    .array(
+      z.object({
+        quote: z.string().trim().min(1).max(1000),
+        timestamp_sec: z.number().min(0).nullable(),
+        explanation: z.string().trim().max(2000),
+        correct_concept: z.string().trim().max(2000),
+        severity: z.enum(["low", "medium", "high"]),
+      }),
+    )
+    .max(30)
+    .optional(),
+  missingConcepts: z
+    .array(
+      z.object({ concept: z.string().trim().min(1).max(200), note: z.string().trim().max(1000) }),
+    )
+    .max(30)
+    .optional(),
+  strengths: z.array(z.string().trim().min(1).max(500)).max(10).optional(),
+  summary: z.string().trim().max(3000).optional(),
+});
