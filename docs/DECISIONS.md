@@ -44,3 +44,27 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - **Tarih:** 2026-11-28
 - **Karar:** `getServerEnv()` ilk çağrıda zod ile doğrular; modül yüklenirken değil.
 - **Gerekçe:** `next build` ve testler Supabase/API anahtarı olmadan geçmeli (SPEC §0.1). Eksik değişken, ilgili istek geldiğinde açık Türkçe bir hatayla raporlanır.
+
+## ADR-008 — Teste girmeyen öğrenciler: `mid` + sınıf medyanı
+- **Tarih:** 2026-11-28
+- **Karar:** Teste girmeyen öğrenciler gruplamaya `mid` dilimiyle girer (SPEC §8.5) ve gruplama ortalamaları bozulmasın diye `weightedScore` olarak teste girenlerin **medyan** ağırlıklı puanını alır. Öğretmen ekranında "Teste girmedi" etiketiyle gösterilir; `student_tiers` tablosuna yazılmaz.
+- **Gerekçe:** 0 puan verilirse bulundukları grubun ortalaması yapay olarak düşer ve `balanceDelta` yanıltıcı olur.
+
+## ADR-009 — Gruplama ayrıntıları
+- **Tarih:** 2026-11-28
+- Sıralama: dilim sırası (high → mid → low) korunur, dilim içinde seed'li karıştırma (mulberry32 PRNG).
+- Artanlar `k+1` sınırına uyacak şekilde en düşük ortalamalı gruba gider; tüm gruplar dolduysa (ör. N=7, k=4 → G=1) en küçük gruba eklenir (sınır aşılır, tek kişilik grup oluşmaz).
+- Onarım: high'ı olmayan gruba, 2+ high'ı olan gruptan bir high gelir; karşılığında alıcı grup bir `mid` (yoksa fazla olan `low`/`high`) verir. Kısıt imkânsızsa (high veya low sayısı < grup sayısı) uyarı döner.
+- `balanceDelta` yorumu (0–60 ölçeği): ≤3 "çok dengeli", ≤8 "dengeli", üstü "dengesiz".
+- `suggestGroupSize`: N < 2 için de 2 döner (2..5 kuralı N'den önceliklidir).
+
+## ADR-010 — Maskeleme ve eşleştirme belirsizlikleri
+- **Tarih:** 2026-11-28
+- Maske etiketleri öğrencilerin Türkçe alfabetik ad sırasına göre (`localeCompare('tr')`, eşitlikte id) atanır. Mock STT fixture sırası da aynı sıralamayı kullanır, böylece `fixtures/stt/student_2.json` ↔ `Öğrenci_2` tutarlı kalır.
+- Transkriptte iki öğrencinin paylaştığı bir ad parçası (ör. iki "Ahmet") genel "Öğrenci" etiketiyle maskelenir (gizlilik > doğruluk). 3 harften kısa ad parçaları tek başına maskelenmez.
+- Dosya adında sadece paylaşılan bir ilk ad varsa (ör. `audioAhmet123.m4a`) eşleştirici `null` döner; öğretmen adaylar arasından seçer.
+- Eşleştirme skoru: tam eşleşme 1.0 > tüm ad parçaları 0.9 > Jaccard (0.4–0.75) / Levenshtein×0.75; eşik 0.5.
+
+## ADR-011 — Öğrenci DTO'ları `src/lib/dto/student.ts`
+- **Tarih:** 2026-11-28
+- **Karar:** SPEC §7.3 "domain dışında" dediği için DTO dönüştürücüleri `src/lib/dto/` altında. Her DTO izin listesiyle yeni nesne kurar; `findForbiddenKeys` testlerde derin tarama yapar. Puan tablosu sırası öğrenciye `position` adıyla gider (`rank` yasaklı anahtar listesinde, sıralama testi sırası ile karışmasın).

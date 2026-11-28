@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0
-- **Sıradaki adım:** Faz 1 — Domain mantığı
+- **Tamamlanan fazlar:** Faz 0, Faz 1
+- **Sıradaki adım:** Faz 2 — Veritabanı
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -13,8 +13,8 @@
 - [x] Temel UI bileşenleri (13.3) ve tasarım token'ları.
 
 ## Faz 1 — Domain mantığı (bağlantısız, tamamen test edilebilir)
-- [ ] 8.1 kompozisyon doğrulama, 8.2 puanlama, 8.5 dilimleme, 8.6 grup büyüklüğü, 8.7 gruplama, 8.8 dosya adı eşleştirme, 8.9 birleştirme + istatistik + LLM formatı + halüsinasyon filtresi, 8.10 maskeleme, 8.11 toplam puan, 8.12 eşikler, 8.13 alıntı doğrulama, `reduceLockdownEvents`, öğrenci DTO dönüştürücüleri (7.3).
-- [ ] Her biri için kapsamlı Vitest testleri.
+- [x] 8.1 kompozisyon doğrulama, 8.2 puanlama, 8.5 dilimleme, 8.6 grup büyüklüğü, 8.7 gruplama, 8.8 dosya adı eşleştirme, 8.9 birleştirme + istatistik + LLM formatı + halüsinasyon filtresi, 8.10 maskeleme, 8.11 toplam puan, 8.12 eşikler, 8.13 alıntı doğrulama, `reduceLockdownEvents`, öğrenci DTO dönüştürücüleri (7.3).
+- [x] Her biri için kapsamlı Vitest testleri. (94 test; dosyalar: `src/lib/domain/*.ts`, `src/lib/dto/student.ts`)
 
 ## Faz 2 — Veritabanı
 - [ ] `0001_init.sql`, `0002_rls.sql`, storage bucket + politikaları, `leaderboard_view`.
@@ -64,3 +64,4 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).
