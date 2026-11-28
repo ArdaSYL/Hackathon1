@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0–4
-- **Sıradaki adım:** Faz 5 — Soru ve test
+- **Tamamlanan fazlar:** Faz 0–5
+- **Sıradaki adım:** Faz 6 — Sınav
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -31,7 +31,7 @@
 - [x] Sınıf oluşturma, katılım kodu, `/join`, öğrenci listesi, konu CRUD.
 
 ## Faz 5 — Soru ve test
-- [ ] Soru CRUD + sayaçlar, sıralama testi oluşturma + doğrulama + yayınlama.
+- [x] Soru CRUD + sayaçlar, sıralama testi oluşturma + doğrulama + yayınlama.
 
 ## Faz 6 — Sınav
 - [ ] Öğrenci sınav sayfası (bekleme → başlat → sorular → teslim), sunucu saati, autosave, lazy finalize, `useExamLockdown`, ihlal API'leri.
@@ -64,6 +64,7 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 5 tamamlandı (soru CRUD + QB-09 kilidi, sıralama testi oluşturma/doğrulama/yayınlama, konu adım göstergesi).
 - **2026-11-28:** Faz 4 tamamlandı (SSR istemcileri, proxy, login/signup, rol yönlendirme, sınıf/konu/katılım).
 - **2026-11-28:** Faz 3 tamamlandı (STT/LLM provider'ları, fixture'lar, prompt, mock uçtan uca pipeline testi, faster-whisper servisi).
 - **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
