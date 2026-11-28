@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0, Faz 1
-- **Sıradaki adım:** Faz 2 — Veritabanı
+- **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2
+- **Sıradaki adım:** Faz 3 — Provider'lar
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -17,9 +17,9 @@
 - [x] Her biri için kapsamlı Vitest testleri. (94 test; dosyalar: `src/lib/domain/*.ts`, `src/lib/dto/student.ts`)
 
 ## Faz 2 — Veritabanı
-- [ ] `0001_init.sql`, `0002_rls.sql`, storage bucket + politikaları, `leaderboard_view`.
-- [ ] Tipler (`src/types/db.ts` — elle veya `supabase gen types` için script hazır).
-- [ ] `scripts/seed.ts` + 30+10 soru.
+- [x] `0001_init.sql`, `0002_rls.sql`, storage bucket + politikaları, `leaderboard_view`.
+- [x] Tipler (`src/types/db.ts` — elle veya `supabase gen types` için script hazır).
+- [x] `scripts/seed.ts` + 30+10 soru. (Ayrıca `0003_storage_realtime.sql`, `0004_profile_trigger.sql`, `npm run db:verify` ile yerel Postgres doğrulaması.)
 
 ## Faz 3 — Provider'lar
 - [ ] STT: arayüz + openai + faster-whisper (HTTP istemci) + mock; fixtures/stt.
@@ -64,4 +64,5 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
 - **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).

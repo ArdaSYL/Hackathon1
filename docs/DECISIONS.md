@@ -68,3 +68,20 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 ## ADR-011 — Öğrenci DTO'ları `src/lib/dto/student.ts`
 - **Tarih:** 2026-11-28
 - **Karar:** SPEC §7.3 "domain dışında" dediği için DTO dönüştürücüleri `src/lib/dto/` altında. Her DTO izin listesiyle yeni nesne kurar; `findForbiddenKeys` testlerde derin tarama yapar. Puan tablosu sırası öğrenciye `position` adıyla gider (`rank` yasaklı anahtar listesinde, sıralama testi sırası ile karışmasın).
+
+## ADR-012 — Elle yazılmış DB tipleri + depo katmanı
+- **Tarih:** 2026-11-28
+- **Karar:** `src/types/db.ts` satır tiplerini elle tanımlar; Supabase istemcisi tip parametresiz kullanılır ve sunucu modülleri sorgu sonuçlarını bu satır tiplerine daraltır. İç içe (embedded) select yerine ayrı sorgular tercih edilir. Proje oluşunca `npm run db:types` (`SUPABASE_PROJECT_ID` ile) resmi tipleri `src/types/supabase.generated.ts`'e üretebilir.
+- **Gerekçe:** Supabase projesi yok; elle `Database` generic'i (Relationships dahil) yazmak hataya açık ve embedded select tiplerini bozar.
+
+## ADR-013 — Şemaya eklenen kolonlar / dosyalar
+- **Tarih:** 2026-11-28
+- `sessions.group_insights jsonb` (SPEC §10.5 zaten istiyor), `evaluations.score_rationale text` (YZ gerekçesi UI'da gösteriliyor), `recordings.ignored boolean` + `recordings.match_confidence` (eşleştirme ekranı "Yoksay" ve güven %), `grouping_runs.warnings jsonb`, tüm tablolara `created_at`.
+- `questions.options` için `jsonb_array_length = 5` check'i; `assessment_questions (assessment_id, position)` unique; `assessment_questions.question_id` `on delete restrict` (testte kullanılan soru silinemez).
+- `leaderboard_view` `security_invoker = true` (RLS çağıranın yetkisiyle uygulanır) ve ek `source_count` kolonu (puan tablosundaki "oturum sayısı").
+- `0003_storage_realtime.sql`: `recordings` bucket'ı (25 MB) + storage politikaları + Realtime publication. `0004_profile_trigger.sql`: kayıtta `profiles` satırını metadata'dan otomatik oluşturur (geçersiz rol → `student`).
+- `scripts/verify-migrations.sh` (`npm run db:verify`): migration'ları Supabase stub'larıyla yerel bir Postgres'e uygular ve RLS duman testini (`supabase/tests/rls_smoke.sql`) çalıştırır. Postgres gerektirdiği için `npm test`'e dahil değil.
+
+## ADR-014 — Demo öğrenci isimleri
+- **Tarih:** 2026-11-28
+- **Karar:** SPEC'teki örnek listeden "Mert Kurt" yerine "Ahmet Kara" kullanıldı; "Ahmet Kaya / Ahmet Kara" eşleştirici için benzer isim çifti. Türkçe karakterli isimler: Elif Şahin, Mehmet Çelik, Defne Öztürk, Selin Özdemir...

@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "seed": "tsx scripts/seed.ts",
     "seed:demo-state": "tsx scripts/seed-demo-state.ts",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "db:verify": "bash scripts/verify-migrations.sh",
+    "db:types": "supabase gen types typescript --project-id \"\" --schema public > src/types/supabase.generated.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
