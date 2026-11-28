@@ -1,23 +1,79 @@
-import { EmptyState } from "@/components/ui";
+import Link from "next/link";
+import { Badge, buttonClasses, Card, EmptyState, type BadgeTone } from "@/components/ui";
 import { t } from "@/lib/i18n/tr";
+import { getPublishedGroups } from "@/lib/server/services/grouping";
+import { listTopicSessions } from "@/lib/server/services/sessions";
+import type { SessionStatus } from "@/types/db";
+import { CreateSessionButton } from "./TopicClient";
 
-// Filled in by Faz 7 (groups) and Faz 8 (sessions).
-export async function GroupsTab({
-  teacherId: _t,
-  topicId: _id,
-}: {
-  teacherId: string;
-  topicId: string;
-}) {
-  return <EmptyState title={t.grouping.noPublished} />;
+export async function GroupsTab({ teacherId, topicId }: { teacherId: string; topicId: string }) {
+  const published = await getPublishedGroups(teacherId, topicId);
+  const link = (
+    <Link href={`/teacher/topics/${topicId}/grouping`} className={buttonClasses("primary")}>
+      {t.grouping.goToGrouping}
+    </Link>
+  );
+  if (!published) return <EmptyState title={t.grouping.noPublished} action={link} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">{t.grouping.publishedGroups}</h2>
+        {link}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {published.groups.map((g) => (
+          <Card key={g.id} className="flex flex-col gap-3 p-4">
+            <h3 className="font-semibold">{g.name}</h3>
+            <ul className="text-sm">
+              {g.members.map((m) => (
+                <li key={m.id}>{m.fullName}</li>
+              ))}
+            </ul>
+            <CreateSessionButton groupId={g.id} />
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-export async function SessionsTab({
-  teacherId: _t,
-  topicId: _id,
-}: {
-  teacherId: string;
-  topicId: string;
-}) {
-  return <EmptyState title={t.sessions.empty} />;
+export const SESSION_TONE: Record<SessionStatus, BadgeTone> = {
+  draft: "neutral",
+  uploaded: "primary",
+  transcribing: "warning",
+  transcribed: "primary",
+  evaluating: "warning",
+  evaluated: "accent",
+  approved: "success",
+  failed: "danger",
+};
+
+export async function SessionsTab({ teacherId, topicId }: { teacherId: string; topicId: string }) {
+  const sessions = await listTopicSessions(teacherId, topicId);
+  if (!sessions.length) return <EmptyState title={t.sessions.empty} />;
+  return (
+    <div className="flex flex-col gap-3">
+      {sessions.map((s) => (
+        <Card key={s.id} className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link href={`/teacher/sessions/${s.id}`} className="font-semibold hover:underline">
+              {s.title}
+            </Link>
+            <p className="text-sm text-muted">{s.groupName}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge tone={SESSION_TONE[s.status]}>{t.sessions.status[s.status]}</Badge>
+            {["evaluated", "approved"].includes(s.status) && (
+              <Link
+                href={`/teacher/sessions/${s.id}/evaluation`}
+                className={buttonClasses("secondary", "sm")}
+              >
+                {t.evaluation.review}
+              </Link>
+            )}
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
 }

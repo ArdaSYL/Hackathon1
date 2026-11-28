@@ -81,3 +81,45 @@ export const violationPatchSchema = z.object({
     .min(0)
     .max(24 * 3600 * 1000),
 });
+
+export const groupingPreviewSchema = z.object({
+  groupSize: z.number().int().min(2).max(5).optional(),
+  seed: z
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 31)
+    .optional(),
+});
+export const groupingSaveSchema = z.object({
+  groupSize: z.number().int().min(2).max(5),
+  seed: z
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 31),
+  publish: z.boolean().default(false),
+});
+
+export const uploadUrlsSchema = z.object({
+  files: z
+    .array(z.object({ filename: z.string().min(1).max(255), size: z.number().int().min(1) }))
+    .min(1)
+    .max(20),
+});
+export const registerRecordingsSchema = z.object({
+  files: z
+    .array(
+      z.object({
+        originalFilename: z.string().min(1).max(255),
+        storagePath: z.string().min(1).max(500),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+export const recordingPatchSchema = z.object({
+  studentId: z.string().uuid().nullable().optional(),
+  offsetSeconds: z.number().min(-3600).max(3600).optional(),
+  ignored: z.boolean().optional(),
+});

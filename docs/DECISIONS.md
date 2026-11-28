@@ -127,3 +127,12 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - Öğrenci sınav sayfası öğrenci layout'u olmadan render edilsin diye öğrenci sayfaları `src/app/student/(main)/` route group'u altında; sınav sayfası `src/app/student/(exam)/`.
 - `npm run typecheck` = `next typegen && tsc --noEmit` (Next 16 `PageProps`/`LayoutProps` global tipleri için).
 - Supabase env yoksa: build geçer, sayfalar global `error.tsx` ile "Supabase yapılandırılmamış" mesajı gösterir, API'ler 503 `not_configured` döner.
+
+## ADR-018 — Oturum yükleme ve işleme ayrıntıları
+
+- **Tarih:** 2026-11-28
+- Yükleme: sunucu `POST /api/sessions/[id]/upload-urls` ile tür/boyut doğrular ve service role ile **signed upload URL** üretir; tarayıcı `uploadToSignedUrl` ile dosyayı doğrudan Storage'a yükler (Vercel gövde limiti aşılmaz, storage RLS'ine bağımlı kalmaz). Sonra `POST /api/sessions/[id]/recordings` ile kayıtlar bildirilir (SPEC §11'e ek route). supabase-js yükleme ilerlemesi vermediği için ilerleme çubuğu "tamamlanan dosya / toplam" gösterir.
+- Eşleştirme sadece **grubun üyeleriyle** yapılır (öğretmenin sesi gibi yabancı dosyalar `null` kalır → "Yoksay").
+- Mock demo kısayolu: `MOCK_STT=true` iken "Demo kayıtlarını kullan" butonu her grup üyesi için `audio<AdSoyad><rakam>.m4a` adlı sahte kayıt (`mock://` yolu) oluşturur; gerçek ses yüklemeden uçtan uca demo yapılabilir (H-07). `mock://` kayıtlar gerçek STT ile işlenmeye çalışılırsa anlaşılır hata verilir.
+- İstemci orkestrasyonu en fazla 2 paralel transkript isteği atar; hepsi bitince otomatik `evaluate` çağırır. Her transkript isteği `maxDuration = 60`.
+- Grup önizleme sunucuda her zaman `(groupSize, seed)`'den yeniden hesaplanır; istemcinin gönderdiği grup listesine güvenilmez.

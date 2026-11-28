@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   AssessmentCard,
@@ -12,7 +13,7 @@ import {
   type QuestionFormValues,
 } from "@/components/features/questions/QuestionForm";
 import { QuestionList, type QuestionItem } from "@/components/features/questions/QuestionList";
-import { Card, EmptyState } from "@/components/ui";
+import { Button, Card, EmptyState } from "@/components/ui";
 import { useApiAction } from "@/hooks/useApiAction";
 import { apiFetch } from "@/lib/api/client";
 import { countByDifficulty } from "@/lib/domain/composition";
@@ -146,5 +147,30 @@ export function AssessmentsClient({
         />
       )}
     </div>
+  );
+}
+
+export function CreateSessionButton({ groupId }: { groupId: string }) {
+  const { run, pending } = useApiAction();
+  const router = useRouter();
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      loading={pending}
+      onClick={async () => {
+        const res = await run(
+          () =>
+            apiFetch<{ session: { id: string } }>(`/api/groups/${groupId}/sessions`, {
+              method: "POST",
+              body: {},
+            }),
+          { refresh: false },
+        );
+        if (res) router.push(`/teacher/sessions/${res.session.id}`);
+      }}
+    >
+      {t.sessions.create}
+    </Button>
   );
 }

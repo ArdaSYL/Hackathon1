@@ -47,3 +47,18 @@ describe("text normalisation", () => {
     expect(levenshtein("kitten", "sitting")).toBe(3);
   });
 });
+
+import { storageKeyFor, validateAudioFile } from "../audioFiles";
+
+describe("audio files", () => {
+  it("validates type and size", () => {
+    expect(validateAudioFile({ name: "a.M4A", size: 10 }, 25)).toBeNull();
+    expect(validateAudioFile({ name: "a.pdf", size: 10 }, 25)).toBe("unsupported_type");
+    expect(validateAudioFile({ name: "a.mp3", size: 26 * 1024 * 1024 }, 25)).toBe("too_large");
+  });
+  it("builds a safe storage key under class/session", () => {
+    expect(storageKeyFor("c", "s", "audioSelinÖzdemir 1.m4a", "u1")).toBe(
+      "c/s/u1-audioSelinOzdemir_1.m4a",
+    );
+  });
+});
