@@ -85,3 +85,18 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 ## ADR-014 — Demo öğrenci isimleri
 - **Tarih:** 2026-11-28
 - **Karar:** SPEC'teki örnek listeden "Mert Kurt" yerine "Ahmet Kara" kullanıldı; "Ahmet Kaya / Ahmet Kara" eşleştirici için benzer isim çifti. Türkçe karakterli isimler: Elif Şahin, Mehmet Çelik, Defne Öztürk, Selin Özdemir...
+
+## ADR-015 — Claude çağrısının güncel Sonnet API'sine uyarlanması
+- **Tarih:** 2026-11-28
+- **Karar:** Varsayılan `ANTHROPIC_MODEL=claude-sonnet-5-5` (SPEC "güncel bir Sonnet" diyor). Bu modelde SPEC §10.3'teki iki parametre **400 hatası** verdiği için:
+  - `tool_choice: {type:'tool', name:'submit_evaluation'}` yerine `tool_choice: {type:'auto'}` + tool'da `strict: true` + system prompt kural 12 ("yalnızca submit_evaluation aracını çağır"). Model aracı çağırmazsa bu, şema hatası gibi yeniden denemeye (en fazla 2) sayılır.
+  - `temperature: 0.2` gönderilmiyor (varsayılan dışı sampling değerleri reddediliyor). Tutarlılık için `output_config.effort: "medium"`.
+- Ek: `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`) — güvenlik sınıflandırıcısı reddederse istek sunucu tarafında başka modelle yeniden çalışır; zincir yine reddederse `stop_reason: refusal` → oturum `failed`.
+- Prompt caching: system iki bloğa ayrıldı — sabit kurallar (`cache_control: ephemeral`) + konuya özel BAĞLAM bloğu. Bu yüzden prompt metninde `{gradeLevel}` kurallardan BAĞLAM'a taşındı (anlam aynı). `PROMPT_VERSION` `eval-v1` kaldı (ilk sürüm).
+- `max_tokens: 16000` (non-streaming için güvenli üst sınır; 4 öğrencilik çıktı ~3-5K token).
+- JSON Schema'da sayısal sınırlar (0-10) açıklamada; asıl sınır zod'da (strict şemalar her anahtar kelimeyi kabul etmeyebilir).
+
+## ADR-016 — Fixture'lar statik import
+- **Tarih:** 2026-11-28
+- **Karar:** `fixtures/stt/*.json` ve `fixtures/ai/evaluation.json` `import` ile yüklenir (fs değil).
+- **Gerekçe:** Vercel serverless paketine otomatik girer; çalışma zamanında dosya yolu sorunu olmaz. Mock STT, öğrencinin grup içindeki maske sırasına göre fixture seçer (ADR-010). Öğrenci_4 bilinçli olarak eşiklerin hemen üstünde (≈32 sn, 61 kelime) — değerlendirilebilir ama katılımı düşük. Fixture'da "enerji dönüşümü" hiç geçmez; sessizlik halüsinasyonu ("Altyazı M.K.") filtre testi için eklidir.

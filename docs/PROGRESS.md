@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2
-- **Sıradaki adım:** Faz 3 — Provider'lar
+- **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3
+- **Sıradaki adım:** Faz 4 — Auth ve sınıf
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -22,9 +22,9 @@
 - [x] `scripts/seed.ts` + 30+10 soru. (Ayrıca `0003_storage_realtime.sql`, `0004_profile_trigger.sql`, `npm run db:verify` ile yerel Postgres doğrulaması.)
 
 ## Faz 3 — Provider'lar
-- [ ] STT: arayüz + openai + faster-whisper (HTTP istemci) + mock; fixtures/stt.
-- [ ] LLM: arayüz + anthropic (tool use + zod + retry + caching) + mock; fixtures/ai; system prompt.
-- [ ] `services/stt/` Python servisi (çalıştırılması gerekmez).
+- [x] STT: arayüz + openai + faster-whisper (HTTP istemci) + mock; fixtures/stt.
+- [x] LLM: arayüz + anthropic (tool use + zod + retry + caching) + mock; fixtures/ai; system prompt.
+- [x] `services/stt/` Python servisi (çalıştırılması gerekmez).
 
 ## Faz 4 — Auth ve sınıf
 - [ ] Supabase SSR istemcileri, middleware, login/signup, rol yönlendirme, `requireTeacher/requireStudent`.
@@ -64,5 +64,6 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 3 tamamlandı (STT/LLM provider'ları, fixture'lar, prompt, mock uçtan uca pipeline testi, faster-whisper servisi).
 - **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
 - **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).
