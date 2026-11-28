@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/errors";
+import { isSupabaseConfigured } from "@/lib/config/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { ProfileRow, Role } from "@/types/db";
@@ -33,6 +34,7 @@ export const requireStudent = () => requireRole("student");
 
 /** For pages: redirect instead of throwing. */
 export async function requireTeacherPage(): Promise<ProfileRow> {
+  if (!isSupabaseConfigured()) redirect("/setup");
   const p = await getCurrentProfile();
   if (!p) redirect("/login");
   if (p.role !== "teacher") redirect("/student");
@@ -40,6 +42,7 @@ export async function requireTeacherPage(): Promise<ProfileRow> {
 }
 
 export async function requireStudentPage(): Promise<ProfileRow> {
+  if (!isSupabaseConfigured()) redirect("/setup");
   const p = await getCurrentProfile();
   if (!p) redirect("/login");
   if (p.role !== "student") redirect("/teacher");

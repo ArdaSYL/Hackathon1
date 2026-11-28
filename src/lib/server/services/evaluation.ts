@@ -203,18 +203,16 @@ export async function approveEvaluation(teacherId: string, evaluationId: string)
       .eq("id", evaluationId),
   );
   check(
-    await db()
-      .from("score_entries")
-      .upsert(
-        {
-          class_id: cls.id,
-          student_id: evaluation.student_id,
-          source_type: "session",
-          source_id: session.id,
-          points: evaluation.total_score,
-        },
-        { onConflict: "source_type,source_id,student_id" },
-      ),
+    await db().from("score_entries").upsert(
+      {
+        class_id: cls.id,
+        student_id: evaluation.student_id,
+        source_type: "session",
+        source_id: session.id,
+        points: evaluation.total_score,
+      },
+      { onConflict: "source_type,source_id,student_id" },
+    ),
   );
   await refreshSessionApproval(session.id);
 }

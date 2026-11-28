@@ -478,3 +478,20 @@ export async function listStudentOpenAssessments(studentId: string, classIds: st
     .filter((a) => !done.has(a.id) && !isExpired(a))
     .map((a) => ({ id: a.id, classId: a.class_id, title: a.title, status: a.status }));
 }
+
+export async function listTeacherOpenAssessments(teacherId: string) {
+  const classes = rows<{ id: string }>(
+    await db().from("classes").select("id").eq("teacher_id", teacherId),
+  );
+  if (!classes.length) return [];
+  return rows<AssessmentRow>(
+    await db()
+      .from("assessments")
+      .select("*")
+      .in(
+        "class_id",
+        classes.map((c) => c.id),
+      )
+      .in("status", ["published", "live"]),
+  ).map((a) => ({ id: a.id, title: a.title, status: a.status as "published" | "live" }));
+}

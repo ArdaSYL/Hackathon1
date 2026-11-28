@@ -97,22 +97,24 @@ dosyalarının JSX/Tailwind'i değişir. Sayfalar (`src/app/**`), hook'lar (`src
 
 ## 3. Ekran ↔ bileşen eşleme tablosu
 
-| Ekran (route) | Stitch prompt'u | Container (veri/state) | Sunum bileşenleri (`src/components/features/...`) |
+| Ekran (route) | Stitch prompt'u | Container (veri/state) | Sunum bileşenleri (`src/components/...`) |
 |---|---|---|---|
-| `/teacher` | Ana prompt (dashboard) | `src/app/teacher/page.tsx` | `layout/TeacherShell`, `dashboard/ClassCardGrid`, `dashboard/PendingEvaluationsList`, `dashboard/ActiveAssessmentsList` |
-| `/teacher/classes/new` | — (form) | `src/app/teacher/classes/new/page.tsx` + `ClassCreateForm` (client) | `classes/ClassForm` |
-| `/teacher/classes/[classId]` | — | `src/app/teacher/classes/[classId]/page.tsx` | `classes/JoinCodeBox`, `classes/MemberList`, `classes/TopicList`, `classes/TopicForm` |
-| `/teacher/topics/[topicId]` | — | `src/app/teacher/topics/[topicId]/page.tsx` | `topics/TopicStepper`, `questions/QuestionCounters`, `questions/QuestionList`, `questions/QuestionForm`, `assessments/AssessmentCard`, `assessments/PlacementBuilder` |
-| `/teacher/assessments/[id]/monitor` | Canlı sınav izleme | `MonitorContainer` (client, `useAssessmentMonitor`) | `monitor/MonitorHeader`, `monitor/StudentTileGrid`, `monitor/StudentTile` |
-| `/teacher/assessments/[id]/results` | — | `src/app/teacher/assessments/[id]/results/page.tsx` | `results/ResultsTable`, `results/ResultsSummary`, `results/DidNotTakeList` |
-| `/teacher/topics/[topicId]/grouping` | Grup önizleme | `GroupingContainer` (client) | `grouping/GroupSizeSelector`, `grouping/BalanceMeter`, `grouping/GroupCard`, `grouping/GroupGrid` |
-| `/teacher/sessions/[sessionId]` | Oturum: ses yükleme ve eşleştirme | `SessionContainer` (client, `useSessionPipeline`) | `sessions/SessionStepper`, `sessions/UploadDropzone`, `sessions/MatchTable`, `sessions/ProcessList` |
-| `/teacher/sessions/[sessionId]/evaluation` | YZ değerlendirme inceleme | `EvaluationContainer` (client) | `evaluation/TranscriptView`, `evaluation/StudentEvaluationPanel`, `evaluation/RubricEditor`, `evaluation/MisconceptionCard`, `evaluation/GroupInsights` |
-| `/teacher/classes/[classId]/leaderboard` | Puan tablosu | `src/app/teacher/classes/[classId]/leaderboard/page.tsx` | `leaderboard/LeaderboardTable` |
-| `/student` | Öğrenci ana sayfa | `src/app/student/page.tsx` | `layout/StudentShell`, `student/StudentClassCard`, `student/ActiveTestCard`, `student/MyGroupCard` |
-| `/join` | — | `src/app/join/page.tsx` | `student/JoinClassForm` |
-| `/student/assessments/[id]` | Öğrenci sınav ekranı | `ExamContainer` (client, `useExamLockdown`, `useServerClock`, `useAutosave`) | `exam/ExamWaiting`, `exam/ExamStart`, `exam/ExamTopBar`, `exam/ExamQuestionView`, `exam/QuestionNavigator`, `exam/ViolationOverlay`, `exam/ExamDone` |
-| `/student/classes/[classId]/leaderboard` | Puan tablosu | `src/app/student/classes/[classId]/leaderboard/page.tsx` | `leaderboard/LeaderboardTable` (kendi satırı vurgulu) |
-| `/login`, `/signup` | — | `src/app/(auth)/...` | `auth/AuthCard` |
+| Tüm sayfalar | Ana prompt | — | `ui/*` (Button, Card, Badge, Input/Textarea/Select, Tabs, Modal, ProgressBar, Slider, Table, EmptyState/ErrorState, Skeleton, Toast) |
+| Öğretmen layout | Ana prompt (sidebar) | `src/app/teacher/layout.tsx` | `features/layout/AppShell.tsx` → `TeacherShell`, `PageHeader` |
+| Öğrenci layout | Öğrenci ana sayfa | `src/app/student/(main)/layout.tsx` | `features/layout/AppShell.tsx` → `StudentShell` |
+| `/login`, `/signup`, `/join`, `/setup` | — | `src/app/(auth)/AuthForms.tsx`, `src/app/join/JoinClient.tsx` | `features/auth/AuthCard.tsx` |
+| `/teacher` | Ana prompt (dashboard) | `src/app/teacher/page.tsx` | `features/classes/ClassCard.tsx`, `features/dashboard/Dashboard.tsx` (`PendingEvaluationsList`, `ActiveAssessmentsList`) |
+| `/teacher/classes`, `/teacher/classes/new` | — | `src/app/teacher/classes/**` (`NewClassClient`) | `features/classes/ClassCard.tsx`, `features/classes/ClassForm.tsx` |
+| `/teacher/classes/[classId]` | — | `ClassDetailClient.tsx` (`ClassMembersClient`, `NewTopicClient`) | `features/classes/JoinCodeBox.tsx`, `MemberList.tsx`, `TopicForm.tsx` |
+| `/teacher/topics/[topicId]` | — | `TopicClient.tsx` (`QuestionsClient`, `AssessmentsClient`, `CreateSessionButton`), `TopicTabs.tsx` | `features/topics/TopicStepper.tsx`, `features/questions/{QuestionCounters,QuestionList,QuestionForm}.tsx`, `features/assessments/{PlacementBuilder,AssessmentCard}.tsx` |
+| `/teacher/assessments/[id]/monitor` | Canlı sınav izleme | `MonitorContainer.tsx` (Realtime + `usePolling`) | `features/monitor/Monitor.tsx` (`MonitorHeader`, `StudentTileGrid`, `StudentTile`) |
+| `/teacher/assessments/[id]/results` | — | `results/page.tsx` | `features/results/Results.tsx` (`ResultsTable`, `ResultsSummary`, `DidNotTakeList`) |
+| `/teacher/topics/[topicId]/grouping` | Grup önizleme | `GroupingContainer.tsx` | `features/grouping/Grouping.tsx` (`GroupSizeSelector`, `BalanceMeter`, `GroupCard`, `TierLegend`, `GroupingActions`) |
+| `/teacher/sessions/[sessionId]` | Oturum: ses yükleme ve eşleştirme | `SessionContainer.tsx` | `features/sessions/Sessions.tsx` (`SessionStepper`, `UploadDropzone`, `MatchTable`, `ProcessList`) |
+| `/teacher/sessions/[sessionId]/evaluation` | YZ değerlendirme inceleme | `EvaluationContainer.tsx` | `features/evaluation/Evaluation.tsx` (`TranscriptView`, `GroupInsights`, `RubricEditor`, `MisconceptionCard`), `features/evaluation/StudentEvaluationPanel.tsx` |
+| `/teacher/classes/[classId]/leaderboard`, `/teacher/leaderboards` | Puan tablosu | sayfa (server) | `features/leaderboard/LeaderboardTable.tsx` |
+| `/student` | Öğrenci ana sayfa | `src/app/student/(main)/page.tsx` | `features/student/StudentCards.tsx` (`ActiveTestCard`, `MyGroupCard`) |
+| `/student/assessments/[id]` | Öğrenci sınav ekranı | `ExamContainer.tsx` (`useExamLockdown`, `useServerClock`, `useCountdown`, `useAutosave`, `usePolling`) | `features/exam/{ExamScreens,ExamTopBar,ExamQuestionView,QuestionNavigator,ViolationOverlay}.tsx` |
+| `/student/classes/[classId]/leaderboard` | Puan tablosu | sayfa (server) | `features/leaderboard/LeaderboardTable.tsx` (kendi satırı vurgulu) |
 
 > Tablo, bileşenler eklendikçe güncellenir. Bir bileşen adı değişirse burayı da güncelle.

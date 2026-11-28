@@ -105,3 +105,12 @@ export function requireSupabaseEnv() {
     serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
   };
 }
+
+export function isSupabaseConfigured(): boolean {
+  const env = getServerEnv();
+  return !!(
+    env.NEXT_PUBLIC_SUPABASE_URL &&
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+    env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}

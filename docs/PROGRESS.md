@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0–9
-- **Sıradaki adım:** Faz 10 — Puan tablosu ve son rötuş
+- **Tamamlanan fazlar:** Faz 0–10
+- **Sıradaki adım:** Geliştirici: `docs/SETUP.md` adımları (Supabase + seed) ve gerçek cihazda demo provası. Kod tarafında: Faz 11 (zaman kalırsa) veya Stitch entegrasyonu.
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -48,22 +48,48 @@
 - [x] Değerlendirme endpoint'i, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla.
 
 ## Faz 10 — Puan tablosu ve son rötuş
-- [ ] Leaderboard (öğretmen + öğrenci), boş/hata/yükleniyor durumları, 7.3 sızıntı kontrol listesi, README.
-- [ ] `seed:demo-state` ve mock modda uçtan uca demo provası (PROGRESS.md'ye adım adım demo script'i yaz).
+- [x] Leaderboard (öğretmen + öğrenci), boş/hata/yükleniyor durumları, 7.3 sızıntı kontrol listesi, README.
+- [x] `seed:demo-state` ve mock modda uçtan uca demo provası (PROGRESS.md'ye adım adım demo script'i yaz).
 
 ## Faz 11 — Zaman kalırsa
 - [ ] AI-10 ortak yanılgı raporu (sınıf/konu bazında `group_insights` + misconceptions birleştirme).
 - [ ] SEC-04 ihlal detay görünümü.
 - [ ] POST-03 son test + kazanım.
 
+## Demo script'i (mock mod, ~5 dk) — SPEC §2.2
+
+Ön hazırlık: `docs/SETUP.md` adım 1–6 tamam; `.env.local`'de `MOCK_STT=true`, `MOCK_AI=true`.
+
+**A) Sıfırdan akış (canlı sınav ile)** — `npm run seed`
+1. `ogretmen@demo.birlikte` / `Demo1234!` ile giriş → Ana Sayfa → "7-A Fen Bilimleri" → Konular → "Kuvvet ve Enerji".
+2. Konu ekranı → **Sıralama Testi** sekmesi → "Kuvvet ve Enerji — Sıralama Testi" (Yayında) → **Başlat** → **Canlı İzle**.
+3. 2–3 farklı tarayıcı/cihazda `ogrenci1..3@demo.birlikte` ile giriş → Ana sayfada "Teste Git" → "Teste Başla" (tam ekran).
+4. Bir öğrenci sekme değiştirir → öğrencide kırmızı uyarı katmanı, öğretmen ekranında kart kırmızı yanıp ihlal rozeti artar (Realtime yoksa ≤3 sn).
+5. Öğrenciler "Testi Bitir" → sadece "Testin teslim edildi. Teşekkürler!" (puan yok). Öğretmen **Testi Kapat** → **Sonuçlar** (dilim rozetleri Üst/Orta/Alt, teste girmeyenler listesi).
+6. **Grupları Oluştur →** → önerilen büyüklük ★ + gerekçe, denge göstergesi → **Yeniden Karıştır** → **Onayla ve Yayınla**.
+7. Öğrenci ana sayfasında "Grubum" kartı (sadece arkadaş adları + materyal linkleri).
+8. Konu → **Gruplar** sekmesi → bir grupta **Oturum Oluştur** → "Demo kayıtlarını kullan (mock)" (veya gerçek Zoom dosyalarını sürükle-bırak) → eşleştirme tablosu (güven %) → **Eşleştirmeyi Onayla ve İşle** → Transkript ediliyor → Değerlendiriliyor → inceleme ekranı.
+9. İnceleme: transkriptte vurgulu satırlar; 2. öğrenci sekmesinde "Kütle aslında cismin ağırlığıdır, ikisi aynı şey." (03:25) yanılgısı → zamana tıkla → satıra kayar. Bir puanı slider ile değiştir → **Onayla** (veya **Tümünü Onayla**).
+10. Sınıf → **Puan Tablosu** güncellenmiş (öğrenci tarafında kendi satırı vurgulu).
+
+**B) Kısayol (adım atlama)** — `npm run seed:demo-state`
+- Test kapalı + 12 deneme + dilimler + yayınlanmış gruplar (4'erli) + "Grup 1 oturumu" değerlendirilmiş (onaysız) hazır gelir. Script çıktısındaki `/teacher/sessions/<id>/evaluation` adresinden 9. adımdan devam edin.
+
+**Yedek (H-07):** Canlı STT/YZ çökerse `.env.local`'de `MOCK_STT=true MOCK_AI=true` yapıp yeniden başlatın; aynı akış fixture verileriyle çalışır.
+
 ## Bilinen sorunlar
-- (yok)
+- Uygulama gerçek bir Supabase projesine karşı henüz çalıştırılmadı (hesap yok). Migration'lar ve RLS yerel Postgres 16'da stub'larla doğrulandı (`npm run db:verify`); route/servis katmanının canlı testi SETUP sonrası yapılmalı.
+- Supabase Realtime filtreli `violations` aboneliği tablo düzeyinde (assessment filtresi yok); RLS sadece öğretmenin kendi verisini iletir, ekran her olayda API'den yeniden çeker.
+- `seed:demo-state` her çalıştırmada demo konusunun denemelerini/gruplarını/oturumlarını **siler** ve yeniden oluşturur.
 
 ## Açık sorular
-- (yok)
+- Zoom katılımcı dosya adı formatı gerçek kayıtla doğrulanmalı (SETUP adım 11) — eşleştirici esnek, manuel seçim her zaman mümkün.
+- Güncel Sonnet'te zorunlu `tool_choice` ve `temperature` desteklenmediği için SPEC §10.3 uyarlandı (ADR-015). Farklı bir model kullanılacaksa `ANTHROPIC_MODEL` değiştirilebilir.
+- Teste girmeyen öğrenciye gruplamada medyan puan veriliyor (ADR-008) — öğretmen farklı politika isterse (MTC-09) sonra eklenebilir.
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 10 tamamlandı (puan tablosu, dashboard, /setup ekranı, sızıntı/statik güvenlik testleri, seed:demo-state, README, demo script'i).
 - **2026-11-28:** Faz 9 tamamlandı (değerlendirme orkestrasyonu, maskeleme + alıntı doğrulama, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla, score_entries).
 - **2026-11-28:** Faz 7–8 tamamlandı (gruplama önizleme/karıştır/yayınla, Grubum kartı; oturum, signed URL ile doğrudan Storage yükleme, eşleştirme ekranı, kayıt bazlı transkript orkestrasyonu, mock demo kayıtları).
 - **2026-11-28:** Faz 6 tamamlandı (başlat/kapat, sunucu saati, autosave, lazy finalize, useExamLockdown + ihlal API'leri, Realtime+polling canlı izleme, sonuçlar + dilimler, öğrenci aktif test kartı).
