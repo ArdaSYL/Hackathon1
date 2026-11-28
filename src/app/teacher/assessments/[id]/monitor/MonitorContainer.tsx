@@ -85,8 +85,9 @@ export function MonitorContainer({
     };
   }, [assessmentId, refresh]);
 
-  // Polling fallback every 3 s (slower safety net when realtime is up).
-  usePolling(refresh, mode === "realtime" ? 10_000 : 3_000, data.assessment.status !== "closed");
+  // Always poll every 3 s; Realtime only makes updates faster. A "SUBSCRIBED" channel does not
+  // guarantee delivery (e.g. RLS/JWT mismatch), so polling is never slowed down.
+  usePolling(refresh, 3_000, data.assessment.status !== "closed");
 
   const offset = useServerClock(data.serverNow);
   const left = useCountdown(data.assessment.endsAt, offset);

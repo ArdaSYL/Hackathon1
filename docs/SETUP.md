@@ -112,3 +112,16 @@ normalizasyonunu güncelle (veya Claude Code'a "şu dosya adları eşleşmiyor" 
 2. Başarılı çıktıyı yedekle (H-07): oturumun segmentlerini `fixtures/stt/` formatına, değerlendirme
    çıktısını (`evaluations.raw_output`) `fixtures/ai/evaluation.json` formatına kopyala.
 3. Demo anında bir şey çökerse `MOCK_STT=true MOCK_AI=true` ile aynı akış fixture'larla çalışır.
+
+## Ek: Bilgisayarda tamamen yerel çalıştırma (hesap gerekmez)
+
+Docker yüklü bir bilgisayarda Supabase'in yerel kopyasıyla her şey denenebilir:
+
+```bash
+npx supabase start -x imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+# çıktıdaki API_URL, ANON_KEY, SERVICE_ROLE_KEY değerlerini .env.local'e yaz (MOCK_AI=true, MOCK_STT=true)
+npm run seed:demo-state
+npm run build && npm run start   # http://localhost:3000
+```
+Migration'lar `supabase start` sırasında otomatik uygulanır. Bu akış 2026-11-28'de doğrulandı
+(ekran görüntüleri: `docs/screenshots/`).

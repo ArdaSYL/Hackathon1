@@ -136,3 +136,8 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - Mock demo kısayolu: `MOCK_STT=true` iken "Demo kayıtlarını kullan" butonu her grup üyesi için `audio<AdSoyad><rakam>.m4a` adlı sahte kayıt (`mock://` yolu) oluşturur; gerçek ses yüklemeden uçtan uca demo yapılabilir (H-07). `mock://` kayıtlar gerçek STT ile işlenmeye çalışılırsa anlaşılır hata verilir.
 - İstemci orkestrasyonu en fazla 2 paralel transkript isteği atar; hepsi bitince otomatik `evaluate` çağırır. Her transkript isteği `maxDuration = 60`.
 - Grup önizleme sunucuda her zaman `(groupSize, seed)`'den yeniden hesaplanır; istemcinin gönderdiği grup listesine güvenilmez.
+
+## ADR-019 — İzleme ekranında polling her zaman açık; ihlal katmanı tam opak
+- **Tarih:** 2026-11-28
+- Yerel Supabase ile yapılan uçtan uca testte Realtime kanalı abone olduğu hâlde `attempts` değişikliklerini iletmedi. Bu yüzden canlı izleme 3 sn polling'i her zaman çalıştırır; Realtime sadece güncellemeyi hızlandırır.
+- İhlal katmanı yarı saydamdı ve soru metni seçilebiliyordu; SEC-03 gereği tam opak yapıldı.

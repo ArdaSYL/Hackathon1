@@ -78,7 +78,8 @@
 **Yedek (H-07):** Canlı STT/YZ çökerse `.env.local`'de `MOCK_STT=true MOCK_AI=true` yapıp yeniden başlatın; aynı akış fixture verileriyle çalışır.
 
 ## Bilinen sorunlar
-- Uygulama gerçek bir Supabase projesine karşı henüz çalıştırılmadı (hesap yok). Migration'lar ve RLS yerel Postgres 16'da stub'larla doğrulandı (`npm run db:verify`); route/servis katmanının canlı testi SETUP sonrası yapılmalı.
+- Uygulama yerel Supabase (Docker, `supabase start`) ile uçtan uca çalıştırıldı: seed, demo-state, öğretmen/öğrenci ekranları, canlı sınav + ihlal, değerlendirme onayı, puan tablosu. Ekran görüntüleri `docs/screenshots/`. Bulut Supabase/Vercel ile henüz denenmedi.
+- Yerel testte Realtime kanalı "SUBSCRIBED" olduğu hâlde olay iletmedi; izleme ekranı artık her zaman 3 sn'de bir de çeker (ADR-019).
 - Supabase Realtime filtreli `violations` aboneliği tablo düzeyinde (assessment filtresi yok); RLS sadece öğretmenin kendi verisini iletir, ekran her olayda API'den yeniden çeker.
 - `seed:demo-state` her çalıştırmada demo konusunun denemelerini/gruplarını/oturumlarını **siler** ve yeniden oluşturur.
 

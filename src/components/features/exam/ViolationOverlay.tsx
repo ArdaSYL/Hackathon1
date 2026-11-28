@@ -14,7 +14,7 @@ export function ViolationOverlay({
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="violation-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-text/95 px-6 text-center text-white"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-text px-6 text-center text-white"
     >
       <div className="flex max-w-md flex-col items-center gap-4">
         <h2 id="violation-title" className="text-2xl font-semibold">
