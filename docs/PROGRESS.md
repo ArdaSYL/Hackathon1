@@ -1,0 +1,66 @@
+# İlerleme Günlüğü
+
+> Her oturumun başında SPEC.md → PROGRESS.md → DECISIONS.md okunur. Sonraki adım = aşağıdaki ilk `[ ]`.
+
+## Durum özeti
+- **Son güncelleme:** 2026-11-28
+- **Tamamlanan fazlar:** Faz 0
+- **Sıradaki adım:** Faz 1 — Domain mantığı
+
+## Faz 0 — İskelet
+- [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
+- [x] Klasör yapısı (3.3), `docs/` dosyaları (SPEC, PROGRESS, DECISIONS, STITCH, SETUP), `.env.example`, `env.ts`, `tr.ts`, `brand.ts`.
+- [x] Temel UI bileşenleri (13.3) ve tasarım token'ları.
+
+## Faz 1 — Domain mantığı (bağlantısız, tamamen test edilebilir)
+- [ ] 8.1 kompozisyon doğrulama, 8.2 puanlama, 8.5 dilimleme, 8.6 grup büyüklüğü, 8.7 gruplama, 8.8 dosya adı eşleştirme, 8.9 birleştirme + istatistik + LLM formatı + halüsinasyon filtresi, 8.10 maskeleme, 8.11 toplam puan, 8.12 eşikler, 8.13 alıntı doğrulama, `reduceLockdownEvents`, öğrenci DTO dönüştürücüleri (7.3).
+- [ ] Her biri için kapsamlı Vitest testleri.
+
+## Faz 2 — Veritabanı
+- [ ] `0001_init.sql`, `0002_rls.sql`, storage bucket + politikaları, `leaderboard_view`.
+- [ ] Tipler (`src/types/db.ts` — elle veya `supabase gen types` için script hazır).
+- [ ] `scripts/seed.ts` + 30+10 soru.
+
+## Faz 3 — Provider'lar
+- [ ] STT: arayüz + openai + faster-whisper (HTTP istemci) + mock; fixtures/stt.
+- [ ] LLM: arayüz + anthropic (tool use + zod + retry + caching) + mock; fixtures/ai; system prompt.
+- [ ] `services/stt/` Python servisi (çalıştırılması gerekmez).
+
+## Faz 4 — Auth ve sınıf
+- [ ] Supabase SSR istemcileri, middleware, login/signup, rol yönlendirme, `requireTeacher/requireStudent`.
+- [ ] Sınıf oluşturma, katılım kodu, `/join`, öğrenci listesi, konu CRUD.
+
+## Faz 5 — Soru ve test
+- [ ] Soru CRUD + sayaçlar, sıralama testi oluşturma + doğrulama + yayınlama.
+
+## Faz 6 — Sınav
+- [ ] Öğrenci sınav sayfası (bekleme → başlat → sorular → teslim), sunucu saati, autosave, lazy finalize, `useExamLockdown`, ihlal API'leri.
+- [ ] Öğretmen canlı izleme (Realtime + polling fallback), başlat/kapat.
+- [ ] Sonuç ekranı + dilimler.
+
+## Faz 7 — Gruplama
+- [ ] Önizleme, yeniden karıştırma, kaydetme, yayınlama; öğrenci "Grubum" kartı.
+
+## Faz 8 — Oturum, yükleme, transkript
+- [ ] Oturum oluşturma, Storage'a doğrudan yükleme, eşleştirme ekranı, kayıt bazlı transkript orkestrasyonu, birleşik transkript görünümü.
+
+## Faz 9 — YZ değerlendirme ve onay
+- [ ] Değerlendirme endpoint'i, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla.
+
+## Faz 10 — Puan tablosu ve son rötuş
+- [ ] Leaderboard (öğretmen + öğrenci), boş/hata/yükleniyor durumları, 7.3 sızıntı kontrol listesi, README.
+- [ ] `seed:demo-state` ve mock modda uçtan uca demo provası (PROGRESS.md'ye adım adım demo script'i yaz).
+
+## Faz 11 — Zaman kalırsa
+- [ ] AI-10 ortak yanılgı raporu (sınıf/konu bazında `group_insights` + misconceptions birleştirme).
+- [ ] SEC-04 ihlal detay görünümü.
+- [ ] POST-03 son test + kazanım.
+
+## Bilinen sorunlar
+- (yok)
+
+## Açık sorular
+- (yok)
+
+## Oturum günlüğü
+- **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
