@@ -57,3 +57,27 @@ export const assessmentCreateSchema = z.object({
   questionIds: z.array(z.string().uuid()).min(1).max(100),
   publish: z.boolean().default(false),
 });
+
+export const attemptCreateSchema = z.object({ fullscreenSupported: z.boolean().optional() });
+export const answerSchema = z.object({
+  questionId: z.string().uuid(),
+  selectedIndex: z.number().int().min(0).max(4).nullable(),
+});
+export const violationSchema = z.object({
+  type: z.enum([
+    "visibility_hidden",
+    "window_blur",
+    "fullscreen_exit",
+    "copy",
+    "paste",
+    "context_menu",
+  ]),
+  questionPosition: z.number().int().min(1).max(200).nullable().optional(),
+});
+export const violationPatchSchema = z.object({
+  durationMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 3600 * 1000),
+});

@@ -101,6 +101,7 @@ export interface AttemptRow {
   submitted_at: string | null;
   answered_count: number;
   violation_count: number;
+  fullscreen_supported: boolean | null;
   raw_score: number | null;
   weighted_score: number | null;
   score_percent: number | null;
