@@ -8,15 +8,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 describe("OpenAiSttProvider", () => {
   it("posts verbose_json/tr with the concept prompt and maps segments", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(
-        json({
-          language: "turkish",
-          duration: 10,
-          segments: [{ start: 0, end: 2.5, text: " Merhaba " }],
-        }),
-      );
+    const fetchImpl = vi.fn().mockResolvedValue(
+      json({
+        language: "turkish",
+        duration: 10,
+        segments: [{ start: 0, end: 2.5, text: " Merhaba " }],
+      }),
+    );
     const p = new OpenAiSttProvider("key", "whisper-1", 25, fetchImpl, noSleep);
     const r = await p.transcribe({
       audio: new ArrayBuffer(10),

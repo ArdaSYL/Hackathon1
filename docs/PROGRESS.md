@@ -4,8 +4,8 @@
 
 ## Durum özeti
 - **Son güncelleme:** 2026-11-28
-- **Tamamlanan fazlar:** Faz 0, Faz 1, Faz 2, Faz 3
-- **Sıradaki adım:** Faz 4 — Auth ve sınıf
+- **Tamamlanan fazlar:** Faz 0–4
+- **Sıradaki adım:** Faz 5 — Soru ve test
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -27,8 +27,8 @@
 - [x] `services/stt/` Python servisi (çalıştırılması gerekmez).
 
 ## Faz 4 — Auth ve sınıf
-- [ ] Supabase SSR istemcileri, middleware, login/signup, rol yönlendirme, `requireTeacher/requireStudent`.
-- [ ] Sınıf oluşturma, katılım kodu, `/join`, öğrenci listesi, konu CRUD.
+- [x] Supabase SSR istemcileri, middleware, login/signup, rol yönlendirme, `requireTeacher/requireStudent`.
+- [x] Sınıf oluşturma, katılım kodu, `/join`, öğrenci listesi, konu CRUD.
 
 ## Faz 5 — Soru ve test
 - [ ] Soru CRUD + sayaçlar, sıralama testi oluşturma + doğrulama + yayınlama.
@@ -64,6 +64,7 @@
 
 ## Oturum günlüğü
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
+- **2026-11-28:** Faz 4 tamamlandı (SSR istemcileri, proxy, login/signup, rol yönlendirme, sınıf/konu/katılım).
 - **2026-11-28:** Faz 3 tamamlandı (STT/LLM provider'ları, fixture'lar, prompt, mock uçtan uca pipeline testi, faster-whisper servisi).
 - **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
 - **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).

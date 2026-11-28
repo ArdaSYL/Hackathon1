@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { t } from "@/lib/i18n/tr";
+
+const trimmed = (max = 200) => z.string().trim().min(1).max(max);
+
+export const signUpSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(8, t.auth.passwordTooShort).max(72),
+  fullName: trimmed(100),
+  role: z.enum(["teacher", "student"]),
+});
+
+export const signInSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1).max(72),
+});
+
+export const joinClassSchema = z.object({ code: z.string().trim().min(4).max(12) });
+
+export const classCreateSchema = z.object({
+  name: trimmed(100),
+  grade: z.coerce.number().int().min(5).max(12),
+  section: trimmed(10),
+  term: trimmed(50),
+});
+
+export const materialLinkSchema = z.object({
+  title: z.string().trim().max(200).default(""),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), "http(s) olmalı"),
+});
+
+export const topicSchema = z.object({
+  title: trimmed(200),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+  keyConcepts: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
+  materialSummary: z.string().trim().max(4000).optional().default(""),
+  materialLinks: z.array(materialLinkSchema).max(20).default([]),
+});
+export const topicPatchSchema = topicSchema.partial();
+
+export const questionSchema = z.object({
+  text: trimmed(2000),
+  options: z.array(z.string().trim().min(1).max(500)).length(5),
+  correctIndex: z.number().int().min(0).max(4),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+});
+export const questionPatchSchema = questionSchema.partial();
+
+export const assessmentCreateSchema = z.object({
+  type: z.enum(["placement", "post"]),
+  title: trimmed(200),
+  durationMinutes: z.number().int().min(1).max(240).default(40),
+  questionIds: z.array(z.string().uuid()).min(1).max(100),
+  publish: z.boolean().default(false),
+});
