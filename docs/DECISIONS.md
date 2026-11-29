@@ -141,3 +141,8 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - **Tarih:** 2026-11-28
 - Yerel Supabase ile yapılan uçtan uca testte Realtime kanalı abone olduğu hâlde `attempts` değişikliklerini iletmedi. Bu yüzden canlı izleme 3 sn polling'i her zaman çalıştırır; Realtime sadece güncellemeyi hızlandırır.
 - İhlal katmanı yarı saydamdı ve soru metni seçilebiliyordu; SEC-03 gereği tam opak yapıldı.
+
+## ADR-020 — Geri sayım "bilinmiyor" ile "bitti"yi ayırır
+- **Tarih:** 2026-11-29
+- **Hata:** `useCountdown` kalan süreyi state'te tutuyordu; `endsAt` gelmeden ilk değer 0'dı ve ilk 500 ms'lik tike kadar 0 kalıyordu. Test sayfası açıkken öğretmen başlatınca bazı öğrenciler anında "Süre doldu" ile otomatik teslim ediliyordu (yerel uçtan uca testte yakalandı).
+- **Düzeltme:** State'te sadece "şimdi" tutulur, kalan süre her render'da saf `remainingMs()` ile hesaplanır ve `endsAt` yokken `null` döner. Otomatik teslim yalnızca `left === 0` iken tetiklenir. Regresyon senaryosu (bekleme ekranı → başlat → 4 öğrenci) elle doğrulandı.

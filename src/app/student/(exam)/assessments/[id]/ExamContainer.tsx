@@ -96,11 +96,11 @@ export function ExamContainer({ assessmentId }: { assessmentId: string }) {
 
   // EXM-04 — auto submit at 0 (server also refuses late answers).
   useEffect(() => {
-    if (inExam && view?.assessment.endsAt && left === 0) {
+    if (inExam && left === 0) {
       const id = setTimeout(() => void submit(true), 0);
       return () => clearTimeout(id);
     }
-  }, [inExam, left, view?.assessment.endsAt, submit]);
+  }, [inExam, left, submit]);
 
   const answeredPositions = useMemo(() => {
     const s = new Set<number>();
@@ -159,8 +159,8 @@ export function ExamContainer({ assessmentId }: { assessmentId: string }) {
       <ExamTopBar
         position={current.position}
         total={questions.length}
-        timeLeft={formatCountdown(left)}
-        lowTime={left < 5 * 60_000}
+        timeLeft={left === null ? "--:--" : formatCountdown(left)}
+        lowTime={left !== null && left < 5 * 60_000}
         saveState={saveState}
         fullscreenSupported={fullscreenSupported}
       />

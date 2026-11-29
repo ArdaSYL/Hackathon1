@@ -62,3 +62,19 @@ describe("audio files", () => {
     );
   });
 });
+
+import { remainingMs } from "../countdown";
+
+describe("remainingMs", () => {
+  it("is null (not 0) while endsAt is unknown — must never trigger auto-submit", () => {
+    expect(remainingMs(null, 1000, 0)).toBeNull();
+    expect(remainingMs(undefined, 1000, 0)).toBeNull();
+    expect(remainingMs("garbage", 1000, 0)).toBeNull();
+  });
+  it("uses the server offset and clamps at 0", () => {
+    const end = new Date(60_000).toISOString();
+    expect(remainingMs(end, 10_000, 0)).toBe(50_000);
+    expect(remainingMs(end, 10_000, 5_000)).toBe(45_000);
+    expect(remainingMs(end, 90_000, 0)).toBe(0);
+  });
+});

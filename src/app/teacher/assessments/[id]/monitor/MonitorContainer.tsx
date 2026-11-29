@@ -96,7 +96,7 @@ export function MonitorContainer({
     <>
       <MonitorHeader
         title={data.assessment.title}
-        timeLeft={data.assessment.endsAt ? formatCountdown(left) : "--:--"}
+        timeLeft={left === null ? "--:--" : formatCountdown(left)}
         statusLabel={t.assessments.status[data.assessment.status]}
         live={data.assessment.status === "live"}
         mode={mode}
