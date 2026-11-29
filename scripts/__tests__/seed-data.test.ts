@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validatePlacementComposition } from "@/lib/domain/composition";
-import { matchRecordingToStudent } from "@/lib/domain/filenameMatch";
+import { validateAssessmentComposition } from "@/lib/domain/composition";
 import { DEMO_STUDENTS, POST_TEST_QUESTIONS, PLACEMENT_QUESTIONS } from "../seed-data";
 
 describe("seed data", () => {
-  it("placement questions satisfy the 10/10/10 rule", () => {
+  it("the demo placement test is publishable", () => {
     expect(
-      validatePlacementComposition(
+      validateAssessmentComposition(
         PLACEMENT_QUESTIONS.map((q, i) => ({ id: String(i), difficulty: q.difficulty })),
       ),
     ).toEqual({ ok: true });
@@ -25,18 +24,8 @@ describe("seed data", () => {
     for (const q of PLACEMENT_QUESTIONS) counts[q.correctIndex]++;
     expect(Math.min(...counts)).toBeGreaterThanOrEqual(4);
   });
-  it("12 students with unique emails; the matcher tells the similar names apart", () => {
+  it("12 students with unique emails", () => {
     expect(DEMO_STUDENTS).toHaveLength(12);
     expect(new Set(DEMO_STUDENTS.map((s) => s.email)).size).toBe(12);
-    const students = DEMO_STUDENTS.map((s) => ({ id: s.email, fullName: s.fullName }));
-    expect(matchRecordingToStudent("audioAhmetKara1234.m4a", students).studentId).toBe(
-      "ogrenci10@demo.birlikte",
-    );
-    expect(matchRecordingToStudent("audioAhmetKaya1234.m4a", students).studentId).toBe(
-      "ogrenci1@demo.birlikte",
-    );
-    expect(matchRecordingToStudent("audioSelinOzdemir1.m4a", students).studentId).toBe(
-      "ogrenci11@demo.birlikte",
-    );
   });
 });

@@ -18,8 +18,8 @@ export interface ResultRow {
   fullName: string;
   rank: number;
   tier: Tier | null;
+  /** Points = number of correct answers (ADR-019). */
   rawScore: number;
-  weightedScore: number;
   scorePercent: number;
   breakdown: ScoreBreakdown | null;
   violationCount: number;
@@ -43,7 +43,6 @@ export function ResultsTable({ rows }: { rows: ResultRow[] }) {
           <TH>{t.results.rank}</TH>
           <TH>{t.results.student}</TH>
           <TH>{t.results.correct}</TH>
-          <TH>{t.results.weighted}</TH>
           <TH>{t.results.percent}</TH>
           <TH>{t.results.breakdown}</TH>
           <TH>{t.results.tier}</TH>
@@ -56,7 +55,6 @@ export function ResultsTable({ rows }: { rows: ResultRow[] }) {
             <TD className="tabular">{r.rank || "—"}</TD>
             <TD className="font-medium">{r.fullName}</TD>
             <TD className="tabular">{r.rawScore}</TD>
-            <TD className="tabular">{r.weightedScore}</TD>
             <TD className="tabular">{r.scorePercent.toFixed(1)}</TD>
             <TD className="tabular text-xs">
               {dyb(r.breakdown?.easy)} / {dyb(r.breakdown?.medium)} / {dyb(r.breakdown?.hard)}
@@ -78,8 +76,11 @@ export function ResultsTable({ rows }: { rows: ResultRow[] }) {
 
 export function ResultsSummary({
   summary,
+  maxScore,
 }: {
   summary: { count: number; average: number; median: number; max: number; min: number };
+  /** Number of questions = highest possible score. */
+  maxScore: number;
 }) {
   const items = [
     [t.results.average, summary.average],
@@ -92,7 +93,10 @@ export function ResultsSummary({
       {items.map(([label, v]) => (
         <Card key={label} className="p-4">
           <p className="text-xs uppercase text-muted">{label}</p>
-          <p className="tabular text-2xl font-semibold">{v}</p>
+          <p className="tabular text-2xl font-semibold">
+            {v}
+            <span className="text-sm font-normal text-muted"> / {maxScore}</span>
+          </p>
         </Card>
       ))}
     </div>

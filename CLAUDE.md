@@ -1,6 +1,6 @@
 # Birlikte — Claude Code notları
 
-**Proje:** Ortaokul/lise için akran öğrenme platformu. Öğretmen 30 soruluk sıralama testiyle öğrencileri dengeli gruplara ayırır; grupların Zoom ses kayıtları Whisper ile yazıya dökülür ve Claude ile öğrenci başına değerlendirilir. Öğretmen YZ önerisini onaylayınca puan tablosuna yansır.
+**Proje:** Ortaokul/lise için akran öğrenme platformu. Öğretmen sıralama testiyle öğrencileri dengeli gruplara ayırır ve her gruba toplantı saati atar; toplantının tek ses kaydı Whisper ile yazıya dökülür ve Claude ile grup olarak değerlendirilir. Toplantıdan 40 dk sonra toplantı sonrası testi açılır. Puan tablosu = onaylı toplantı puanı + test puanı.
 
 **Önce oku:** `docs/SPEC.md` (tek doğruluk kaynağı) → `docs/PROGRESS.md` (sıradaki adım) → `docs/DECISIONS.md`. Arayüz rehberi: `docs/STITCH.md`. Dış hesap kurulumu: `docs/SETUP.md`.
 

@@ -136,3 +136,74 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - Mock demo kısayolu: `MOCK_STT=true` iken "Demo kayıtlarını kullan" butonu her grup üyesi için `audio<AdSoyad><rakam>.m4a` adlı sahte kayıt (`mock://` yolu) oluşturur; gerçek ses yüklemeden uçtan uca demo yapılabilir (H-07). `mock://` kayıtlar gerçek STT ile işlenmeye çalışılırsa anlaşılır hata verilir.
 - İstemci orkestrasyonu en fazla 2 paralel transkript isteği atar; hepsi bitince otomatik `evaluate` çağırır. Her transkript isteği `maxDuration = 60`.
 - Grup önizleme sunucuda her zaman `(groupSize, seed)`'den yeniden hesaplanır; istemcinin gönderdiği grup listesine güvenilmez.
+
+## ADR-019 — Serbest test uzunluğu ve ağırlıksız puanlama
+
+- **Tarih:** 2026-11-29
+- **Karar:** Sıralama testindeki 10 kolay + 10 orta + 10 zor = 30 soru kuralı kaldırıldı. Öğretmen istediği sayıda ve karışımda soru seçer; tek kural en az 1 soru ve aynı sorunun iki kez seçilmemesi (`validateAssessmentComposition`, sıralama ve son test için ortak).
+- **Karar:** Zorluk ağırlıkları (kolay 1, orta 2, zor 3) kaldırıldı. Puan = doğru cevap sayısı; `scorePercent = doğru / soru sayısı × 100`. Dilim sıralaması ve gruplama bu puanı kullanır; eşitlikte erken teslim önde. Zorluk bazında D/Y/B dökümü öğretmene bilgi olarak gösterilmeye devam eder.
+- **Gerekçe:** Öğretmen testin uzunluğuna kendisi karar vermek istiyor; ağırlıklı puan öğrenci ve öğretmen için anlaşılması zor.
+- **Veritabanı:** Şema değişmedi (migration yok). `attempts.weighted_score` ve `student_tiers.weighted_score` sütunları uyumluluk için duruyor ve artık düz puanı yazıyor. Eski kayıtlar için sonuç sayfası yüzdeyi `raw_score`'dan yeniden hesaplar; dilimler sonuç ve grup önizleme sayfalarında `raw_score`'dan yeniden hesaplanıp kaydedilir.
+- **Grup dengesi:** Puan ölçeği artık test uzunluğuna bağlı olduğu için denge etiketi mutlak puan yerine maksimum puanın payıyla hesaplanır (≤ 3/60 = %5 çok dengeli, ≤ 8/60 ≈ %13,3 dengeli; eski 60 puanlık ölçekteki 3 ve 8 puanın tam karşılığı).
+
+## ADR-020 — Grup toplantı saati
+
+- **Tarih:** 2026-11-29
+- **Karar:** Her grubun bir toplantı zamanı var (`groups.meeting_at`). Öğretmen bunu Konu → Gruplar sekmesindeki grup kartından girer (`PATCH /api/groups/[id]`); öğrenci "Grubum" kartında, öğretmen oturum ekranında görür.
+- **Saat dilimi:** Saat Türkiye saatiyle girilir ve gösterilir. Türkiye 2016'dan beri yaz saati uygulamadan sabit UTC+3 olduğu için `datetime-local` değeri `+03:00` ile ISO'ya çevrilir (`toTurkeyInputValue` / `fromTurkeyInputValue`); sunucu (UTC) ve tarayıcı aynı sonucu üretir. Gösterim `Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" })`.
+
+## ADR-021 — Toplantı sonrası testi (grup başına kopya, otomatik açılış)
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğretmen toplantı sonrası testini bir kez hazırlar (Gruplar sekmesi); sunucu yayınlanmış gruplamadaki **her grup için ayrı bir `post` test kopyası** oluşturur (`assessments.group_id`). Kopya, grubun toplantısından **40 dakika sonra** kendiliğinden açılır (`assessments.scheduled_start_at = meeting_at + 40 dk`).
+- **Otomatik açılış (cron yok):** Yayınlanmış ve zamanı gelmiş testler, test listesi veya test okunurken "canlı" yapılır (`activateDueAssessments`, koşullu update ile eşzamanlı okumaya karşı güvenli). Canlı pencere planlanan saatten başlar (`started_at = scheduled_start_at`, `ends_at = + süre`), yani geç bakan öğrenci daha az süre görür ama grubun herkesi aynı pencereyi paylaşır.
+- **Görünürlük:** Grup kopyası sadece o grubun üyelerine listelenir ve açılır; canlı izleme ve sonuç ekranı da sadece grup üyelerini sayar.
+- **Saat değişince:** Henüz açılmamış kopyaların açılış zamanı toplantı saatiyle birlikte güncellenir; toplantı saati yoksa kopya "yayında" bekler (öğretmen isterse elle başlatabilir).
+
+## ADR-022 — Toplantı başına tek ses kaydı ve grup puanı
+
+- **Tarih:** 2026-11-29
+- **Karar:** Katılımcı başına ses dosyası, dosya adı → öğrenci eşleştirmesi, konuşma istatistikleri ve öğrenci başına değerlendirme kaldırıldı. Her toplantı (oturum) için **tek bir ses kaydı** yüklenir (yeni yükleme öncekinin yerine geçer), Whisper ile transkript edilir ve Claude **toplantıyı bir bütün olarak** değerlendirir.
+- **Rubrik:** kavram doğruluğu 0.40, kapsam 0.25, açıklık 0.15, **işbirliği** 0.20 (bireysel "katılım" yerine grubun etkileşimi). Toplamı kod hesaplar (0–100).
+- **Puan:** Değerlendirme `group_evaluations` tablosunda oturum başına tek satır. Öğretmen onaylayınca grubun **her üyesi** aynı puanı alır (`score_entries`, `source_type='session'`); onay kaldırılınca hepsi silinir.
+- **Eşik:** Transkript 80 kelimeden azsa LLM'e gönderilmez ("yeterli konuşma yok").
+- **Gizlilik:** Konuşmacı bilgisi olmadığı için transkripte etiket eklenmez; konuşmada geçen öğrenci adları yine `Öğrenci_N` ile maskelenir ve öğretmen ekranında geri açılır.
+- **Veritabanı:** `0006_meetings_group_evaluation.sql`. Eski `evaluations` ve `speaking_stats` tabloları silinmedi (veri kaybı olmasın diye) ama artık kullanılmıyor. Kayıt bucket'ı limiti 50 MB'a çıkarıldı (Supabase ücretsiz plan üst sınırı).
+
+## ADR-023 — Puan tablosu = toplantı puanı + toplantı sonrası test puanı
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğrencinin puanı, onaylanmış toplantı puanlarının (0–100) ve toplantı sonrası test puanlarının toplamıdır. Test puanı **yüzde** olarak eklenir (ör. 15 sorudan 12 doğru → 80 puan), böylece bir test bir toplantıyla eşit ağırlıktadır (`postTestPoints`).
+- Test puanı öğretmen onayı beklemez; deneme teslim edildiğinde (veya süre dolup otomatik teslim edildiğinde) `score_entries`'e `source_type='post_test'` ile yazılır. Süresi dolmuş denemeler puan tablosu okunurken de sonlandırılır.
+- Sıralama testi puanı yine puan tablosuna girmez (PTS-03). Tablo `buildLeaderboard` saf fonksiyonuyla toplantı, test ve toplam sütunlarını hesaplar; eşit puanlar aynı sırayı alır.
+
+## ADR-024 — Birden fazla test ve açık test türü seçimi
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğretmen bir konuya istediği kadar test ekleyebilir. Testler sekmesinde tek bir "Yeni Test Ekle" alanı her zaman görünür ve öğretmen türü açıkça seçer:
+  - **Toplantı öncesi — Sıralama testi** (`type='placement'`): tüm sınıf; öğretmen başlatır; gruplama en son kapanan sıralama testini kullanır; puan tablosuna girmez.
+  - **Toplantı sonrası testi** (`type='post'`): yayınlanmış gruplamadaki her gruba kopya; toplantıdan 40 dk sonra açılır; yüzdesi puan tablosuna eklenir. Yayınlanmış gruplama yoksa seçenek kapalıdır.
+- Test listesi bu iki başlık altında, her birinin ne işe yaradığını anlatan bir açıklamayla gösterilir. Toplantı sonrası testi oluşturma Gruplar sekmesinden Testler sekmesine taşındı.
+- **Yeni gruplama yayınlanınca:** eski gruplara ait, henüz açılmamış toplantı sonrası kopyaları silinir (kimse giremediği için veri kaybı yok); açılmış/kapanmış olanlar sonuçları için kalır ve listede "Eski gruplama" etiketi taşır.
+- **Süresi geçmiş kopyalar:** Zamanı tamamen geçmiş bir kopya (ör. geçmiş bir toplantı saati) doğrudan "Kapandı" olur; canlıyken süresi dolan grup kopyaları da okunurken kapanır (bunları kapatacak bir öğretmen eylemi yok). Açık denemeler bir sonraki okumada puanlanır.
+
+## ADR-025 — Toplantı sonrası testini belirli gruplara atama
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğretmen toplantı sonrası testini oluştururken hangi gruplara gideceğini seçer (varsayılan: hepsi). Her seçilen gruba ayrı kopya gider; seçilmeyen gruplar testi görmez. API: `POST /api/topics/[id]/post-tests` gövdesinde isteğe bağlı `groupIds` (hepsi yayınlanmış gruplamaya ait olmalı).
+- **Açılış zamanı:** Grubun toplantı **başlangıç** saatinden 40 dk sonra (`meeting_at + 40 dk`). Toplantının bitiş saati veya süresi tutulmuyor.
+
+## ADR-026 — Konu arşivi (sadece öğretmen)
+
+- **Tarih:** 2026-11-29
+- **Karar:** Kalabalığı azaltmak için eski kayıtlar otomatik olarak konunun **Arşiv** sayfasına (`/teacher/topics/[id]/archive`, sadece konu sahibi öğretmen) taşınır: kapanmış testler, yerine yenisi yayınlanmış gruplamaya ait test kopyaları ve eski (archived) gruplamalar. Testler sekmesi sadece taslak, bekleyen ve canlı testleri; Gruplar sekmesi sadece güncel gruplamayı gösterir. Kural saf fonksiyonda: `isArchivedAssessment`.
+- Arşiv salt okunurdur: testler için sadece durum ve Sonuçlar bağlantısı; gruplamalar için gruplar, üyeler ve toplantı saatleri. Hiçbir şey silinmez.
+- Öğrenciler sadece **güncel yayınlanmış** gruplamadaki gruplarına ait kopyaları görür ve açabilir; eski gruplamaya ait kopyalar öğrenciye hiç gösterilmez.
+
+## ADR-027 — Ücretsiz değerlendirme modeli: Google Gemini
+
+- **Tarih:** 2026-11-29
+- **Karar:** Toplantı değerlendirmesi için Google AI Studio'nun ücretsiz katmanındaki Gemini eklendi (`AI_PROVIDER=gemini`, varsayılan model `gemini-3.5-flash-lite`, `GEMINI_MODEL` ile değiştirilebilir; denemede `gemini-4-hydrogen` "yoğunluk" nedeniyle 503 verdi, `gemini-3.8-flash` çalıştı ama düşünerek çok daha yavaş yanıtladı). Anthropic sağlayıcısı duruyor; `AI_PROVIDER=anthropic` ile geri dönülür.
+- **Uygulama:** Gemini Interactions API (`POST /v1beta/interactions`, `x-goog-api-key`, `Api-Revision: 2026-05-20`), `system_instruction` = aynı kurallar + bağlam, `response_format` = aynı JSON şeması (`submitEvaluationInputSchema`). Yanıt `steps[type=model_output].content[].text`'ten okunur, zod ile doğrulanır, geçersizse hata mesajıyla en fazla 2 kez yeniden istenir. Ek paket yok (fetch).
+- **Dikkat (gizlilik):** Ücretsiz katmanda Google içeriği ürünlerini geliştirmek için kullanabilir (fiyat sayfasında "Used to improve our products: Yes"). Öğrenci adları yine `Öğrenci_N` ile maskelenir ama konuşma metni Google'a gider. Gerçek okulda kullanımdan önce ücretli katman veya Anthropic tercih edilmeli.
+- **Sınırlar:** Ücretsiz katmanın dakika/gün istek sınırları vardır (AI Studio'da görünür); aşılırsa 429 döner ve uygulama "Değerlendirme başarısız" gösterir, biraz bekleyip "Yeniden Değerlendir" denenir.

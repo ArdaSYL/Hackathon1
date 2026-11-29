@@ -14,12 +14,12 @@ import type {
   GroupMemberRow,
   GroupRow,
   ProfileRow,
-  StudentTierRow,
   TopicRow,
 } from "@/types/db";
 import { check, row, rows } from "../db";
 import { getOwnedGroupingRun, getOwnedTopic } from "../ownership";
 import { getClassMembers } from "./classes";
+import { getAssessmentQuestions } from "./assessments";
 import { computeAndStoreTiers } from "./exam";
 
 const db = () => createAdminClient();
@@ -42,37 +42,34 @@ async function getCandidates(topic: TopicRow) {
   );
   const source = placements.find((p) => p.status === "closed") ?? placements[0];
   if (!source) throw new ApiError("conflict", t.grouping.noResults);
-  let tiers = rows<StudentTierRow>(
-    await db().from("student_tiers").select("*").eq("assessment_id", source.id),
-  );
-  if (!tiers.length) {
-    await computeAndStoreTiers(source);
-    tiers = rows<StudentTierRow>(
-      await db().from("student_tiers").select("*").eq("assessment_id", source.id),
-    );
-  }
-  const members = await getClassMembers(topic.class_id);
-  const tierBy = new Map(tiers.map((r) => [r.student_id, r]));
-  const median = summarizeScores(tiers.map((r) => r.weighted_score)).median;
+  // Always re-rank from the stored correct-answer counts (ADR-019), so tiers saved under the old
+  // weighted scoring are refreshed too. Idempotent: replaces this test's student_tiers rows.
+  const [tiers, members, questions] = await Promise.all([
+    computeAndStoreTiers(source),
+    getClassMembers(topic.class_id),
+    getAssessmentQuestions(source.id),
+  ]);
+  const tierBy = new Map(tiers.map((r) => [r.studentId, r]));
+  const median = summarizeScores(tiers.map((r) => r.score)).median;
   const candidates: GroupingCandidate[] = members.map((m) => {
     const tr = tierBy.get(m.id);
     return tr
       ? {
           studentId: m.id,
           fullName: m.fullName,
-          weightedScore: tr.weighted_score,
+          score: tr.score,
           tier: tr.tier,
           didNotTake: false,
         }
       : {
           studentId: m.id,
           fullName: m.fullName,
-          weightedScore: median,
+          score: median,
           tier: DID_NOT_TAKE_TIER,
           didNotTake: true,
         };
   });
-  return { source, candidates };
+  return { source, candidates, maxScore: questions.length };
 }
 
 export async function previewGrouping(
@@ -81,7 +78,7 @@ export async function previewGrouping(
   opts: { groupSize?: number; seed?: number },
 ) {
   const { topic } = await getOwnedTopic(db(), teacherId, topicId);
-  const { source, candidates } = await getCandidates(topic);
+  const { source, candidates, maxScore } = await getCandidates(topic);
   const suggestion = suggestGroupSize(candidates.length, topic.difficulty);
   const groupSize = opts.groupSize ?? suggestion.size;
   const seed = opts.seed ?? randomSeed();
@@ -89,6 +86,7 @@ export async function previewGrouping(
   return {
     topic: { id: topic.id, title: topic.title, difficulty: topic.difficulty },
     sourceAssessmentId: source.id,
+    maxScore,
     suggestion,
     groupSize,
     seed,
@@ -138,6 +136,7 @@ export async function saveGroupingDraft(
 
 export async function publishGrouping(teacherId: string, runId: string) {
   const { run } = await getOwnedGroupingRun(db(), teacherId, runId);
+  await withdrawUnopenedPostTests(run.topic_id, runId);
   check(
     await db()
       .from("grouping_runs")
@@ -155,10 +154,49 @@ export async function publishGrouping(teacherId: string, runId: string) {
   );
 }
 
+/**
+ * ADR-024 — when a new grouping replaces the published one, post-meeting test copies made for
+ * the old groups that have not opened yet are deleted (nobody can have attempted them).
+ * Opened or closed copies stay for their results.
+ */
+async function withdrawUnopenedPostTests(topicId: string, keepRunId: string) {
+  const oldRuns = rows<GroupingRunRow>(
+    await db()
+      .from("grouping_runs")
+      .select("id")
+      .eq("topic_id", topicId)
+      .eq("status", "published")
+      .neq("id", keepRunId),
+  );
+  if (!oldRuns.length) return;
+  const oldGroups = rows<GroupRow>(
+    await db()
+      .from("groups")
+      .select("id")
+      .in(
+        "grouping_run_id",
+        oldRuns.map((r) => r.id),
+      ),
+  );
+  if (!oldGroups.length) return;
+  check(
+    await db()
+      .from("assessments")
+      .delete()
+      .eq("type", "post")
+      .in("status", ["draft", "published"])
+      .in(
+        "group_id",
+        oldGroups.map((g) => g.id),
+      ),
+  );
+}
+
 export interface GroupWithMembers {
   id: string;
   name: string;
   avgScore: number;
+  meetingAt: string | null;
   members: Array<{ id: string; fullName: string }>;
 }
 
@@ -193,6 +231,7 @@ async function loadGroups(runId: string): Promise<GroupWithMembers[]> {
       id: g.id,
       name: g.name,
       avgScore: Number(g.avg_score),
+      meetingAt: g.meeting_at,
       members: members
         .filter((m) => m.group_id === g.id)
         .map((m) => ({ id: m.student_id, fullName: nameBy.get(m.student_id) ?? "?" }))
@@ -213,6 +252,20 @@ export async function getPublishedGroups(teacherId: string, topicId: string) {
   )[0];
   if (!run) return null;
   return { run, groups: await loadGroups(run.id) };
+}
+
+/** ADR-026 — replaced groupings of a topic, newest first, for the teacher's archive page. */
+export async function listArchivedGroupings(teacherId: string, topicId: string) {
+  await getOwnedTopic(db(), teacherId, topicId);
+  const runs = rows<GroupingRunRow>(
+    await db()
+      .from("grouping_runs")
+      .select("*")
+      .eq("topic_id", topicId)
+      .eq("status", "archived")
+      .order("created_at", { ascending: false }),
+  );
+  return Promise.all(runs.map(async (run) => ({ run, groups: await loadGroups(run.id) })));
 }
 
 /** Student "Grubum" (MTC-10): names only — no scores, tiers or averages. */
@@ -262,6 +315,7 @@ export async function listMyGroups(studentId: string, classIds: string[]) {
       ...toStudentGroupDTO({
         groupName: group.name,
         topicTitle: topic.title,
+        meetingAt: group.meeting_at,
         members: full?.members ?? [],
         selfId: studentId,
         materialLinks: topic.material_links,
@@ -278,6 +332,6 @@ export async function getMyGroupForTopic(studentId: string, topicId: string) {
   const mine = await listMyGroups(studentId, [topic.class_id]);
   const g = mine.find((x) => x.topicId === topicId);
   if (!g) throw new ApiError("not_found", t.myGroup.none);
-  const { groupName, topicTitle, teammates, materialLinks } = g;
-  return { groupName, topicTitle, teammates, materialLinks };
+  const { groupName, topicTitle, meetingAt, teammates, materialLinks } = g;
+  return { groupName, topicTitle, meetingAt, teammates, materialLinks };
 }

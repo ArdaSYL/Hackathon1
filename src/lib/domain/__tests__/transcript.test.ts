@@ -1,40 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { buildMaskMap } from "../masking";
 import {
-  computeSpeakingStats,
+  cleanMeetingSegments,
+  countMeetingWords,
+  formatMeetingTranscriptForLLM,
   formatTimestamp,
-  formatTranscriptForLLM,
   isNoiseSegment,
-  mergeSegments,
   parseTimestamp,
 } from "../transcript";
 
-describe("mergeSegments (H-03)", () => {
-  it("adds offsets, filters noise and sorts by start then student", () => {
-    const merged = mergeSegments([
-      {
-        studentId: "b",
-        offsetSeconds: 0,
-        segments: [
-          { start: 5, end: 8, text: "  Kuvvet bir itme   veya çekmedir. " },
-          { start: 20, end: 22, text: "..." },
-          { start: 30, end: 33, text: "Altyazı M.K." },
-        ],
-      },
-      {
-        studentId: "a",
-        offsetSeconds: 2,
-        segments: [
-          { start: 3, end: 4, text: "Evet." },
-          { start: 0, end: 1, text: "Merhaba" },
-        ],
-      },
+describe("cleanMeetingSegments (H-03, ADR-022)", () => {
+  it("filters noise, normalises whitespace and sorts by start", () => {
+    const out = cleanMeetingSegments([
+      { start: 5, end: 8, text: "  Kuvvet bir itme   veya çekmedir. " },
+      { start: 20, end: 22, text: "..." },
+      { start: 30, end: 33, text: "Altyazı M.K." },
+      { start: 3, end: 4, text: "Evet." },
+      { start: 0, end: 1, text: "Merhaba" },
     ]);
-    expect(merged.map((s) => [s.studentId, s.start, s.text])).toEqual([
-      ["a", 2, "Merhaba"],
-      ["a", 5, "Evet."],
-      ["b", 5, "Kuvvet bir itme veya çekmedir."],
+    expect(out.map((s) => [s.start, s.text])).toEqual([
+      [0, "Merhaba"],
+      [3, "Evet."],
+      [5, "Kuvvet bir itme veya çekmedir."],
     ]);
+  });
+  it("counts words across the meeting", () => {
+    expect(
+      countMeetingWords([
+        { start: 0, end: 1, text: "bir iki üç" },
+        { start: 1, end: 2, text: "dört" },
+      ]),
+    ).toBe(4);
   });
 });
 
@@ -58,23 +54,6 @@ describe("isNoiseSegment", () => {
   });
 });
 
-describe("computeSpeakingStats (TRN-04)", () => {
-  it("computes seconds, words and share; includes silent students", () => {
-    const stats = computeSpeakingStats(
-      [
-        { studentId: "a", start: 0, end: 30, text: "bir iki üç" },
-        { studentId: "b", start: 30, end: 40, text: "dört beş" },
-        { studentId: "a", start: 40, end: 50, text: "altı" },
-      ],
-      ["a", "b", "c"],
-    );
-    const by = Object.fromEntries(stats.map((s) => [s.studentId, s]));
-    expect(by.a).toEqual({ studentId: "a", speakingSeconds: 40, wordCount: 4, sharePercent: 80 });
-    expect(by.b.sharePercent).toBe(20);
-    expect(by.c).toEqual({ studentId: "c", speakingSeconds: 0, wordCount: 0, sharePercent: 0 });
-  });
-});
-
 describe("timestamps", () => {
   it("formats and parses mm:ss", () => {
     expect(formatTimestamp(205.7)).toBe("03:25");
@@ -86,22 +65,20 @@ describe("timestamps", () => {
   });
 });
 
-describe("formatTranscriptForLLM", () => {
-  it("uses mask labels and masks names inside the text", () => {
+describe("formatMeetingTranscriptForLLM", () => {
+  it("writes timestamped lines and masks names spoken in the meeting", () => {
     const map = buildMaskMap([
       { id: "z", fullName: "Zeynep Demir" },
       { id: "a", fullName: "Ahmet Kaya" },
     ]);
-    const out = formatTranscriptForLLM(
+    const out = formatMeetingTranscriptForLLM(
       [
-        { studentId: "a", start: 12, end: 15, text: "Zeynep, sen anlatır mısın?" },
-        { studentId: "z", start: 18, end: 20, text: "Tamam Ahmet Kaya." },
+        { start: 12, end: 15, text: "Zeynep, sen anlatır mısın?" },
+        { start: 18, end: 20, text: "Tamam Ahmet Kaya." },
       ],
       map,
     );
-    expect(out).toBe(
-      "[00:12] Öğrenci_1: Öğrenci_2, sen anlatır mısın?\n[00:18] Öğrenci_2: Tamam Öğrenci_1.",
-    );
+    expect(out).toBe("[00:12] Öğrenci_2, sen anlatır mısın?\n[00:18] Tamam Öğrenci_1.");
     expect(out).not.toMatch(/Ahmet|Zeynep|Kaya/);
   });
 });

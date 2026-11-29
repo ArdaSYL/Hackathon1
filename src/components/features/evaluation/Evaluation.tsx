@@ -5,31 +5,19 @@ import { RUBRIC_KEYS, type RubricScores } from "@/lib/domain/rubric";
 import { formatTimestamp } from "@/lib/domain/transcript";
 import { t } from "@/lib/i18n/tr";
 
-export const SPEAKER_COLORS = [
-  "var(--color-primary)",
-  "var(--color-success)",
-  "var(--color-accent)",
-  "var(--color-danger)",
-  "#7C5CBF",
-];
-
 export interface TranscriptLine {
   id: string;
   start: number;
-  studentId: string;
-  name: string;
   text: string;
   highlighted: boolean;
 }
 
-/** Left 60%: merged transcript; lines quoted by a misconception are highlighted. */
+/** Left 60%: the meeting transcript; lines quoted by a misconception are highlighted. */
 export function TranscriptView({
   lines,
-  colorOf,
   focusId,
 }: {
   lines: TranscriptLine[];
-  colorOf: (studentId: string) => string;
   focusId: string | null;
 }) {
   return (
@@ -49,49 +37,10 @@ export function TranscriptView({
             )}
           >
             <span className="tabular mr-2 text-xs text-muted">[{formatTimestamp(l.start)}]</span>
-            <span className="font-semibold" style={{ color: colorOf(l.studentId) }}>
-              {l.name}:
-            </span>{" "}
             {l.text}
           </li>
         ))}
       </ol>
-    </Card>
-  );
-}
-
-export interface GroupInsightsView {
-  common_misconceptions: string[];
-  uncovered_key_concepts: string[];
-  discussion_quality_note: string;
-}
-
-export function GroupInsights({ insights }: { insights: GroupInsightsView | null }) {
-  if (!insights) return null;
-  return (
-    <Card className="grid gap-4 md:grid-cols-3">
-      <div>
-        <p className="mb-1 text-sm font-semibold">{t.evaluation.commonMisconceptions}</p>
-        <ul className="list-inside list-disc text-sm">
-          {insights.common_misconceptions.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <p className="mb-1 text-sm font-semibold">{t.evaluation.uncoveredConcepts}</p>
-        <div className="flex flex-wrap gap-1">
-          {insights.uncovered_key_concepts.map((x) => (
-            <Badge key={x} tone="warning">
-              {x}
-            </Badge>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="mb-1 text-sm font-semibold">{t.evaluation.discussionNote}</p>
-        <p className="text-sm text-muted">{insights.discussion_quality_note}</p>
-      </div>
     </Card>
   );
 }

@@ -1,0 +1,231 @@
+{
+  "language": "tr",
+  "durationSec": 406.95,
+  "segments": [
+    {
+      "start": 5,
+      "end": 11.85,
+      "text": "Merhaba arkadaşlar, bugün kuvvet ve enerji konusunu birbirimize anlatacağız. İsterseniz ben kuvvetle başlayayım."
+    },
+    {
+      "start": 12.75,
+      "end": 15.1,
+      "text": "Olur, başla sen."
+    },
+    {
+      "start": 15.7,
+      "end": 27.05,
+      "text": "Kuvvet bir cismi iten ya da çeken etkidir. Birimi newtondur ve dinamometre ile ölçülür. Kuvvet bir cismin süratini, yönünü ya da şeklini değiştirebilir."
+    },
+    {
+      "start": 28.25,
+      "end": 33.3,
+      "text": "Mesela futbol topuna vurunca topun yönü değişiyor, değil mi?"
+    },
+    {
+      "start": 33.9,
+      "end": 44.35,
+      "text": "Evet, aynen. Bir cisme birden fazla kuvvet etki ediyorsa bunların bileşkesine net kuvvet diyoruz. Aynı yöndeki kuvvetleri topluyoruz, zıt yöndekileri çıkarıyoruz."
+    },
+    {
+      "start": 44.95,
+      "end": 50.45,
+      "text": "Yani halat çekme oyununda iki taraf eşit çekerse ne oluyor?"
+    },
+    {
+      "start": 51.35,
+      "end": 64.95,
+      "text": "O zaman net kuvvet sıfır oluyor, bunlara dengelenmiş kuvvetler deniyor. Halat hareket etmiyor. Bir taraf daha güçlü çekerse kuvvetler dengelenmemiş olur ve halat o tarafa doğru hareket eder."
+    },
+    {
+      "start": 65.85,
+      "end": 75.4,
+      "text": "Dengelenmiş kuvvetlerin etkisindeki duran bir cisim durmaya devam eder, hareket eden bir cisim de aynı süratle gitmeye devam eder."
+    },
+    {
+      "start": 76.3,
+      "end": 91.25,
+      "text": "Doğru. Bir de sürtünme kuvveti var. Sürtünme kuvveti harekete zıt yönde etki eder ve cismi yavaşlatır. Mesela kaykayla giderken itmeyi bırakınca yavaş yavaş duruyoruz, çünkü tekerlekler ile yer arasında sürtünme var."
+    },
+    {
+      "start": 92.15,
+      "end": 101.7,
+      "text": "Ama bence sürtünme olmasa da durur. Hareket eden bir cisme sürekli kuvvet uygulanmazsa durur, kuvvet bitince hareket de biter."
+    },
+    {
+      "start": 102.6,
+      "end": 109.45,
+      "text": "Hmm, kitapta öyle yazmıyordu galiba. Sürtünme olmasaydı cisim hareketine devam ederdi diye okumuştum."
+    },
+    {
+      "start": 110.35,
+      "end": 119,
+      "text": "Bilmiyorum, bana mantıklı gelmiyor. Bir şeyi itmezsen nasıl gitsin ki? Bence her hareket için bir kuvvet lazım."
+    },
+    {
+      "start": 120.2,
+      "end": 127.05,
+      "text": "Ben de emin değilim açıkçası. Hadi kütle ve ağırlığa geçelim, onu ben anlatayım."
+    },
+    {
+      "start": 127.95,
+      "end": 134.8,
+      "text": "Kütle, bir cisimdeki madde miktarı demek. Birimi kilogram. Eşit kollu terazi ile ölçülüyor."
+    },
+    {
+      "start": 135.7,
+      "end": 141.2,
+      "text": "Ağırlık da onunla bağlantılı ama farklı bir şey, değil mi?"
+    },
+    {
+      "start": 142.1,
+      "end": 150.3,
+      "text": "Bence pek farklı değil. Tartıya çıkınca kaç kilo olduğumuzu görüyoruz ya, o hem kütlemiz hem ağırlığımız."
+    },
+    {
+      "start": 151.2,
+      "end": 159.4,
+      "text": "Ama ağırlık dinamometre ile ölçülüyor ve birimi newton. Kütle ise terazi ile ölçülüyor, yani bunlar farklı."
+    },
+    {
+      "start": 160.3,
+      "end": 164.45,
+      "text": "Evet ama sonuçta aynı şeyi ölçüyorlar bence."
+    },
+    {
+      "start": 165.35,
+      "end": 174,
+      "text": "Ağırlık bir kuvvet aslında, Dünya'nın cismi kendine çekme kuvveti. Ay'a gidersek ağırlığımız azalır ama kütlemiz aynı kalır."
+    },
+    {
+      "start": 175.2,
+      "end": 180.25,
+      "text": "Ay'da gerçekten ağırlık azalıyor mu? Astronotlar zıplıyor ya videolarda."
+    },
+    {
+      "start": 180.85,
+      "end": 186.35,
+      "text": "Evet, Ay'ın çekimi Dünya'nınkinden yaklaşık altı kat az olduğu için."
+    },
+    {
+      "start": 205,
+      "end": 211.85,
+      "text": "Kütle aslında cismin ağırlığıdır, ikisi aynı şey. Sadece birinin birimi kilogram, diğerininki newton."
+    },
+    {
+      "start": 212.75,
+      "end": 217.8,
+      "text": "Tamam, şimdi iş konusuna geçelim mi? Onu ben anlatabilirim."
+    },
+    {
+      "start": 218.4,
+      "end": 226.15,
+      "text": "Fen bilimlerinde iş, bir cisme kuvvet uygulayıp onu kuvvet doğrultusunda hareket ettirdiğimizde yapılıyor. Birimi joule."
+    },
+    {
+      "start": 226.75,
+      "end": 231.35,
+      "text": "Yani ders çalışınca da iş yapmış oluyor muyuz?"
+    },
+    {
+      "start": 232.55,
+      "end": 243,
+      "text": "Hayır, fen bilimlerinde ders çalışmak iş sayılmıyor, çünkü bir cismi kuvvetle yerinden oynatmıyoruz. Ama bir kutuyu itip kaydırırsak iş yapmış oluruz."
+    },
+    {
+      "start": 243.6,
+      "end": 250.45,
+      "text": "Bir duvarı ne kadar itersen it, duvar yerinden oynamıyorsa da iş yapılmamış oluyor."
+    },
+    {
+      "start": 251.35,
+      "end": 255.05,
+      "text": "Evet, çok yorulsak bile iş sıfır."
+    },
+    {
+      "start": 255.65,
+      "end": 269.7,
+      "text": "Şimdi enerjiye gelelim. Enerji iş yapabilme yeteneği. Hareket eden cisimlerin kinetik enerjisi var. Kinetik enerji cismin kütlesine ve süratine bağlı; kütle ya da sürat artarsa kinetik enerji de artar."
+    },
+    {
+      "start": 270.9,
+      "end": 276.85,
+      "text": "Hızlı giden bir kamyonun kinetik enerjisi bisikletten çok fazla o zaman."
+    },
+    {
+      "start": 278.05,
+      "end": 293.45,
+      "text": "Aynen. Bir de potansiyel enerji var. Yüksekte duran bir cismin çekim potansiyel enerjisi var, yükseklik ve kütle arttıkça artıyor. Gerilmiş bir lastiğin ya da sıkıştırılmış bir yayın da esneklik potansiyel enerjisi var."
+    },
+    {
+      "start": 294.65,
+      "end": 301.5,
+      "text": "Rafın en üstündeki kitabın çekim potansiyel enerjisi alttaki kitabınkinden fazladır, tabii kütleleri eşitse."
+    },
+    {
+      "start": 302.4,
+      "end": 307.9,
+      "text": "Okçunun gerdiği yayda da esneklik potansiyel enerjisi oluyor, değil mi?"
+    },
+    {
+      "start": 308.8,
+      "end": 314.3,
+      "text": "Evet doğru. Bence ana konuları konuştuk, bir de özetleyelim mi?"
+    },
+    {
+      "start": 315.2,
+      "end": 322.05,
+      "text": "Ben kütleyi ve ağırlığı anlattım, sen kuvveti ve enerjiyi, o da işi anlattı."
+    },
+    {
+      "start": 322.95,
+      "end": 328,
+      "text": "Bir de sürtünme konusunu tam anlamadım, öğretmene soralım bence."
+    },
+    {
+      "start": 328.6,
+      "end": 336.35,
+      "text": "Olur. Ben sunumda kuvvet ve net kuvvet kısmını anlatırım. Sürtünme kuvveti örneğini de kaykayla veririm."
+    },
+    {
+      "start": 336.95,
+      "end": 342,
+      "text": "Ben de potansiyel enerji örneğini anlatabilirim, raftaki kitap örneğini."
+    },
+    {
+      "start": 342.6,
+      "end": 348.55,
+      "text": "Tamam, ben de kütle kısmını anlatırım. Hadi bir de prova yapalım."
+    },
+    {
+      "start": 349.75,
+      "end": 357.95,
+      "text": "Kuvvet, bir cismi iten ya da çeken etkidir ve net kuvvet sıfırdan farklıysa cismin hareketi değişir."
+    },
+    {
+      "start": 358.85,
+      "end": 364.35,
+      "text": "Hareket eden bir şeye kuvvet uygulamazsak durur, bunu da ekleyelim."
+    },
+    {
+      "start": 365.25,
+      "end": 369.85,
+      "text": "Onu ekleme bence, emin değiliz. Öğretmene soralım önce."
+    },
+    {
+      "start": 371.05,
+      "end": 372.95,
+      "text": "Katılıyorum, soralım."
+    },
+    {
+      "start": 374.15,
+      "end": 378.75,
+      "text": "Tamam, o zaman bugünlük bu kadar. Herkese teşekkürler."
+    },
+    {
+      "start": 404.95,
+      "end": 406.95,
+      "text": "Altyazı M.K."
+    }
+  ]
+}

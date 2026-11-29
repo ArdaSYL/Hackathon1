@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
-import fixture from "../../../../../fixtures/ai/evaluation.json";
+import fixture from "../../../../../fixtures/ai/group_evaluation.json";
 import { AnthropicEvaluationProvider, MAX_VALIDATION_RETRIES } from "../anthropic";
 import { MockEvaluationProvider } from "../mock";
 import { EvaluationError } from "../types";
@@ -9,14 +9,10 @@ const input = {
   topicTitle: "Kuvvet ve Enerji",
   gradeLevel: 7,
   keyConcepts: ["kütle"],
-  students: [
-    { label: "Öğrenci_1", speakingSeconds: 100, sharePercent: 60, wordCount: 200 },
-    { label: "Öğrenci_2", speakingSeconds: 60, sharePercent: 40, wordCount: 100 },
-  ],
-  transcript: "[00:01] Öğrenci_1: Merhaba",
+  memberCount: 4,
+  durationSec: 600,
+  transcript: "[00:01] Merhaba arkadaşlar, bugün kuvveti anlatacağız.",
 };
-
-const twoStudents = { ...fixture, students: fixture.students.slice(0, 2) };
 
 function message(
   content: unknown[],
@@ -37,31 +33,33 @@ const toolUse = (inputValue: unknown) => ({
   input: inputValue,
 });
 
-describe("AnthropicEvaluationProvider", () => {
+describe("AnthropicEvaluationProvider (group, ADR-022)", () => {
   it("returns validated output and sends the expected request shape", async () => {
-    const create = vi.fn().mockResolvedValue(message([toolUse(twoStudents)]));
+    const create = vi.fn().mockResolvedValue(message([toolUse(fixture)]));
     const r = await new AnthropicEvaluationProvider("claude-sonnet-5-5", create).evaluate(input);
-    expect(r.output.students).toHaveLength(2);
+    expect(r.output.scores.collaboration).toBe(8);
     const params = create.mock.calls[0][0];
     expect(params.tool_choice).toEqual({ type: "auto" });
     expect(params.tools[0].strict).toBe(true);
     expect(params).not.toHaveProperty("temperature");
     expect(params.system[0].cache_control).toEqual({ type: "ephemeral" });
     expect(params.messages[0].content).toContain("<transcript>");
+    expect(params.messages[0].content).toContain("Grup üye sayısı: 4");
   });
 
   it("retries with the validation error, then succeeds", async () => {
-    const bad = { ...twoStudents, students: [twoStudents.students[0]] };
+    const { summary: _drop, ...bad } = fixture;
+    void _drop;
     const create = vi
       .fn()
       .mockResolvedValueOnce(message([toolUse(bad)]))
       .mockResolvedValueOnce(message([{ type: "text", text: "hmm" }], "end_turn"))
-      .mockResolvedValueOnce(message([toolUse(twoStudents)]));
+      .mockResolvedValueOnce(message([toolUse(fixture)]));
     const r = await new AnthropicEvaluationProvider("m", create).evaluate(input);
-    expect(r.output.students).toHaveLength(2);
+    expect(r.output.summary).toBe(fixture.summary);
     expect(create).toHaveBeenCalledTimes(3);
     const sent = JSON.stringify(create.mock.calls[1][0].messages);
-    expect(sent).toMatch(/missing students: Öğrenci_2/);
+    expect(sent).toMatch(/summary/);
     expect(sent).toMatch(/"is_error":true/);
   });
 
@@ -83,27 +81,29 @@ describe("AnthropicEvaluationProvider", () => {
   });
 
   it("rejects ranges zod enforces (score 11)", async () => {
-    const broken = structuredClone(twoStudents);
-    broken.students[0].scores.clarity = 11;
+    const broken = structuredClone(fixture);
+    broken.scores.clarity = 11;
     const create = vi
       .fn()
       .mockResolvedValueOnce(message([toolUse(broken)]))
-      .mockResolvedValueOnce(message([toolUse(twoStudents)]));
+      .mockResolvedValueOnce(message([toolUse(fixture)]));
     await new AnthropicEvaluationProvider("m", create).evaluate(input);
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses an empty transcript without calling the model", async () => {
+    const create = vi.fn();
+    await expect(
+      new AnthropicEvaluationProvider("m", create).evaluate({ ...input, transcript: " " }),
+    ).rejects.toMatchObject({ code: "empty_transcript" });
+    expect(create).not.toHaveBeenCalled();
   });
 });
 
 describe("MockEvaluationProvider", () => {
-  it("returns exactly the requested labels", async () => {
-    const r = await new MockEvaluationProvider().evaluate({
-      ...input,
-      students: [
-        input.students[1],
-        { label: "Öğrenci_9", speakingSeconds: 40, sharePercent: 5, wordCount: 50 },
-      ],
-    });
-    expect(r.output.students.map((s) => s.student_label)).toEqual(["Öğrenci_2", "Öğrenci_9"]);
+  it("returns the group fixture", async () => {
+    const r = await new MockEvaluationProvider().evaluate(input);
+    expect(r.output.scores).toEqual(fixture.scores);
     expect(r.model).toBe("mock");
   });
 });

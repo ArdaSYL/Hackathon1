@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExamMessage, ExamStart, ExamWaiting } from "@/components/features/exam/ExamScreens";
 import { ExamQuestionView, type ExamQuestion } from "@/components/features/exam/ExamQuestionView";
@@ -23,6 +24,7 @@ interface ExamView {
 }
 
 export function ExamContainer({ assessmentId }: { assessmentId: string }) {
+  const router = useRouter();
   const [view, setView] = useState<ExamView | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Map<string, number | null>>(new Map());
@@ -88,10 +90,11 @@ export function ExamContainer({ assessmentId }: { assessmentId: string }) {
         setSubmitting(false);
         setConfirmOpen(false);
         if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-        await load();
+        // Back to the student home, which confirms the submission.
+        router.replace(byTimeout ? "/student?submitted=timeup" : "/student?submitted=1");
       }
     },
-    [attempt, load],
+    [attempt, router],
   );
 
   // EXM-04 — auto submit at 0 (server also refuses late answers).
@@ -121,7 +124,7 @@ export function ExamContainer({ assessmentId }: { assessmentId: string }) {
   if (attempt && attempt.status !== "in_progress")
     return <ExamMessage message={timedOut ? t.exam.timeUp : t.exam.submitted} />;
   if (a.status === "closed") return <ExamMessage message={t.exam.closed} />;
-  if (a.status === "published") return <ExamWaiting title={a.title} />;
+  if (a.status === "published") return <ExamWaiting title={a.title} opensAt={a.opensAt} />;
   if (a.status === "live" && !attempt) {
     return (
       <ExamStart

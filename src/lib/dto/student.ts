@@ -66,6 +66,8 @@ export interface StudentAssessmentDTO {
   endsAt: string | null;
   durationMinutes: number;
   questionCount: number;
+  /** Scheduled opening time of a post-meeting test (ADR-021). */
+  opensAt: string | null;
 }
 
 export function toStudentAssessmentDTO(
@@ -76,6 +78,7 @@ export function toStudentAssessmentDTO(
     started_at: string | null;
     ends_at: string | null;
     duration_minutes: number;
+    scheduled_start_at?: string | null;
   },
   questionCount: number,
 ): StudentAssessmentDTO {
@@ -87,12 +90,15 @@ export function toStudentAssessmentDTO(
     endsAt: row.ends_at,
     durationMinutes: row.duration_minutes,
     questionCount,
+    opensAt: row.status === "published" ? (row.scheduled_start_at ?? null) : null,
   };
 }
 
 export interface StudentGroupDTO {
   groupName: string;
   topicTitle: string;
+  /** Scheduled meeting time (ADR-020), ISO string or null. */
+  meetingAt: string | null;
   teammates: Array<{ id: string; fullName: string }>;
   materialLinks: Array<{ title: string; url: string }>;
 }
@@ -100,6 +106,7 @@ export interface StudentGroupDTO {
 export function toStudentGroupDTO(input: {
   groupName: string;
   topicTitle: string;
+  meetingAt: string | null;
   members: ReadonlyArray<{ id: string; fullName: string }>;
   selfId: string;
   materialLinks: unknown;
@@ -108,6 +115,7 @@ export function toStudentGroupDTO(input: {
   return {
     groupName: input.groupName,
     topicTitle: input.topicTitle,
+    meetingAt: input.meetingAt,
     teammates: input.members
       .filter((m) => m.id !== input.selfId)
       .map((m) => ({ id: m.id, fullName: m.fullName })),
@@ -128,6 +136,8 @@ export const FORBIDDEN_STUDENT_KEYS = [
   "rawScore",
   "weighted_score",
   "weightedScore",
+  "score",
+  "maxScore",
   "score_percent",
   "scorePercent",
   "breakdown",

@@ -3,9 +3,9 @@
 > Her oturumun başında SPEC.md → PROGRESS.md → DECISIONS.md okunur. Sonraki adım = aşağıdaki ilk `[ ]`.
 
 ## Durum özeti
-- **Son güncelleme:** 2026-11-28
+- **Son güncelleme:** 2026-11-29
 - **Tamamlanan fazlar:** Faz 0–10
-- **Sıradaki adım:** Geliştirici: `docs/SETUP.md` adımları (Supabase + seed) ve gerçek cihazda demo provası. Kod tarafında: Faz 11 (zaman kalırsa) veya Stitch entegrasyonu.
+- **Sıradaki adım:** Geliştirici: faster-whisper sunucusunu ve Claude anahtarını bağla (`docs/SETUP.md` adım 12). Sonra gerçek bir toplantı kaydıyla uçtan uca prova.
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -88,6 +88,7 @@
 - Teste girmeyen öğrenciye gruplamada medyan puan veriliyor (ADR-008) — öğretmen farklı politika isterse (MTC-09) sonra eklenebilir.
 
 ## Oturum günlüğü
+- **2026-11-29:** ADR-019: sıralama testinde 10/10/10 = 30 soru kuralı kaldırıldı (öğretmen uzunluğu belirler, en az 1 soru); zorluk ağırlıkları kaldırıldı (puan = doğru sayısı). Dilim, gruplama ve denge etiketi buna göre güncellendi; şema değişmedi.
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
 - **2026-11-28:** Faz 10 tamamlandı (puan tablosu, dashboard, /setup ekranı, sızıntı/statik güvenlik testleri, seed:demo-state, README, demo script'i).
 - **2026-11-28:** Faz 9 tamamlandı (değerlendirme orkestrasyonu, maskeleme + alıntı doğrulama, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla, score_entries).
@@ -98,3 +99,28 @@
 - **2026-11-28:** Faz 3 tamamlandı (STT/LLM provider'ları, fixture'lar, prompt, mock uçtan uca pipeline testi, faster-whisper servisi).
 - **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
 - **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).
+
+## 2026-11-29 — Toplantılar, toplantı sonrası testi, grup değerlendirmesi (ADR-020..023)
+- [x] Öğrenci testi teslim edince ana sayfaya döner ve teslim mesajı görür.
+- [x] Öğretmen her gruba toplantı saati atar; saat öğrencinin grup kartında ve oturum ekranında görünür.
+- [x] Toplantı sonrası testi: öğretmen bir kez hazırlar, her gruba kopyalanır, toplantıdan 40 dk sonra kendiliğinden açılır (cron yok, okunurken açılır).
+- [x] Toplantı başına tek ses kaydı; Claude toplantıyı grup olarak değerlendirir (işbirliği rubriği); onayda grubun her üyesi aynı puanı alır.
+- [x] Puan tablosu = toplantı puanı + test puanı (yüzde); toplantı/test/toplam sütunları.
+- [x] Öğrenci arayüzü: ana sayfada canlı testler en üstte, sınıf kartları; sınıfa girince testler, grup ve puan tablosu.
+- [x] Migration `0006_meetings_group_evaluation.sql`; demo seed yeni akışa göre güncellendi.
+- [x] Hata düzeltmesi: sınav sırasında sayfa yenilenince geri sayım bir an 0 görünüp testi otomatik teslim ediyordu (`useCountdown`).
+- [x] 0006 Supabase'de çalıştırıldı; demo seed ve tarayıcıda uçtan uca denendi (mock STT/AI).
+- [ ] Geliştirici: faster-whisper sunucusu + Claude anahtarını bağla (SETUP adım 12).
+
+## 2026-11-29 — Birden fazla test, açık test türü (ADR-024)
+- [x] Testler sekmesinde "Yeni Test Ekle" her zaman görünür; tür seçimi: toplantı öncesi (sıralama) / toplantı sonrası.
+- [x] Test listesi iki bölüm halinde, açıklamalarıyla.
+- [x] Yeni gruplama yayınlanınca eski gruplara ait açılmamış kopyalar silinir; kalanlar "Eski gruplama" etiketli.
+- [x] Süresi geçmiş grup kopyaları otomatik "Kapandı" olur.
+- [x] Toplantı sonrası testi oluştururken grup seçimi (ADR-025).
+- [x] Konu arşivi: kapanmış testler ve eski gruplamalar otomatik olarak sadece öğretmenin gördüğü Arşiv sayfasına taşınır (ADR-026).
+- [x] Yerel Whisper bağlandı: `services/stt` sunucusu bu bilgisayarın GPU'sunda (`start-local.ps1`), uygulama `.env.local` ile ona bağlı; uygulamada gerçek transkript denendi.
+- [x] Whisper sunucusu Windows düzeltmeleri: geçici dosya kilidi, pip ile kurulan CUDA DLL yolları.
+- [ ] Geliştirici: `.env.local`'a `ANTHROPIC_API_KEY` ekle, `MOCK_AI=false` yap; sonra gerçek Claude değerlendirmesini dene.
+- [x] Gemini (ücretsiz) değerlendirme sağlayıcısı eklendi; `AI_PROVIDER=gemini` (ADR-027).
+- [ ] Geliştirici: aistudio.google.com'dan ücretsiz API anahtarı al, `.env.local`'da `GEMINI_API_KEY`'e yaz, `MOCK_AI=false` yap.

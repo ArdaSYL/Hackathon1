@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { assignTiers } from "../tiers";
 
-const r = (id: string, w: number, raw = w, at = 0) => ({
+const r = (id: string, score: number, at = 0) => ({
   studentId: id,
-  weightedScore: w,
-  rawScore: raw,
+  score,
   submittedAt: at,
 });
 
@@ -31,13 +30,9 @@ describe("assignTiers (EVL-05)", () => {
     expect(tally(10)).toEqual([4, 2, 4]);
     expect(tally(4)).toEqual([2, 0, 2]);
   });
-  it("tie-breaks by rawScore then earlier submission", () => {
-    const res = assignTiers([
-      r("late", 20, 10, 200),
-      r("early", 20, 10, 100),
-      r("moreRaw", 20, 12, 300),
-    ]);
-    expect(res.map((x) => x.studentId)).toEqual(["moreRaw", "early", "late"]);
+  it("ranks by correct answers, then earlier submission", () => {
+    const res = assignTiers([r("late", 10, 200), r("early", 10, 100), r("more", 12, 300)]);
+    expect(res.map((x) => x.studentId)).toEqual(["more", "early", "late"]);
     expect(res.map((x) => x.rank)).toEqual([1, 2, 3]);
   });
 });

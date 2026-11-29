@@ -31,6 +31,8 @@ npm run dev                  # http://localhost:3000
 1. `supabase/migrations/0001_init.sql` — tablolar, indeksler, `leaderboard_view`
 2. `supabase/migrations/0002_rls.sql` — RLS politikaları + yardımcı fonksiyonlar
 3. `supabase/migrations/0003_storage_realtime.sql` — `recordings` bucket'ı, storage politikaları, Realtime publication
+4. `supabase/migrations/0004_profile_trigger.sql` ve `0005_attempt_meta.sql`
+5. `supabase/migrations/0006_meetings_group_evaluation.sql` — toplantı saati, grup başına toplantı sonrası testi, grup değerlendirmesi, 50 MB kayıt limiti (ADR-020..023). Sadece ekleme yapar; çalışan eski sürümü bozmaz.
 
 Alternatif (Supabase CLI): `supabase link --project-ref <ref>` sonra `supabase db push`.
 
@@ -77,34 +79,60 @@ Seed idempotent'tir; tekrar çalıştırmak mevcut kullanıcıları yeniden olu�
 1. https://platform.openai.com → API key.
 2. `OPENAI_API_KEY=<anahtar>`, `STT_PROVIDER=openai`, `OPENAI_STT_MODEL=whisper-1`.
 3. `MOCK_STT=false`.
-4. Dosya başına limit ~25 MB (`MAX_AUDIO_MB=25`). Daha büyük dosyalar anlaşılır bir hatayla reddedilir.
+4. OpenAI'nin dosya limiti 25 MB'tır (`MAX_AUDIO_MB=25`); bir toplantının tamamı bunu aşabilir. Uzun toplantılar için faster-whisper (adım 12) önerilir.
 
 ## 9. Vercel
 
 1. https://vercel.com → **Add New → Project** → GitHub reposunu import et (framework: Next.js, otomatik).
 2. **Environment Variables**: `.env.example`'daki tüm değişkenleri gir (gizli olanlar dahil — Vercel bunları sunucuda tutar).
 3. Deploy.
-4. Route handler'larda `maxDuration = 60` ayarlı (transkript ve değerlendirme). Hobby planda 60 sn'ye kadar
-   izin verilir; daha uzun kayıtlar için Pro plan gerekebilir.
+4. Transkript ve değerlendirme route'larında `maxDuration = 300` ayarlı (bir toplantının tamamı birkaç dakika
+   sürebilir). Vercel bunu varsayılan Fluid Compute ile Hobby planda da destekler.
 
 ## 10. Zoom testi
 
-1. Zoom masaüstü uygulaması → **Ayarlar → Kayıt** → **"Record a separate audio file for each participant"** açık.
+1. Zoom masaüstü uygulamasında local kayıt yeterli; katılımcı başına ayrı dosya **gerekmez** (ADR-022).
 2. Host bilgisayardan katılsın (ücretsiz hesap local kayıt için yeterli, toplantılar 40 dk ile sınırlı);
    diğerleri telefondan katılabilir.
 3. 5–10 dk test toplantısı yap; bir kişi bilerek "kütle ile ağırlık aynı şey" desin.
-4. Toplantı bitince kayıt klasöründeki **`Audio Record`** klasöründeki dosyaları oturum ekranından yükle.
+4. Toplantı bitince kayıt klasöründeki **`audio_only.m4a`** dosyasını oturum ekranından yükle (tek dosya).
 
-## 11. Eşleştirici doğrulama
+## 11. (Kaldırıldı) Eşleştirici doğrulama
 
-Gerçek Zoom dosya adlarını `src/lib/domain/__tests__/filenameMatch.test.ts` içindeki
-`REAL_ZOOM_FILENAMES` bölümüne örnek olarak ekle; test kırılırsa `src/lib/domain/filenameMatch.ts`
-normalizasyonunu güncelle (veya Claude Code'a "şu dosya adları eşleşmiyor" de).
+Toplantı başına tek kayıt kullanıldığı için dosya adı eşleştirmesi yok (ADR-022).
 
-## 12. (Opsiyonel) faster-whisper
+## 12. faster-whisper (kendi Whisper sunucun) + Claude'u bağlama
 
-`services/stt/README.md`'deki adımlarla Colab/Kaggle GPU'da veya yerel GPU'da çalıştır, sonra:
-`STT_PROVIDER=faster-whisper`, `FASTER_WHISPER_URL=<https://...>`, `FASTER_WHISPER_API_KEY=<anahtar>`, `MOCK_STT=false`.
+Bu projede seçilen STT budur (dosya boyutu sınırı yok, dakika başı ücret yok).
+
+1. `services/stt/README.md`'deki adımlarla servisi çalıştır: GPU önerilir (Colab/Kaggle T4 ücretsiz;
+   `large-v3-turbo` 40 dk'lık bir toplantıyı ~1–2 dk'da yazar). CPU'da `MODEL_SIZE=small` kullan; çok daha yavaştır
+   ve Vercel'in 300 sn sınırını aşabilir.
+2. Servis adresini dışarı aç (cloudflared veya ngrok) ve bir `API_KEY` belirle.
+3. `.env.local` ve Vercel env:
+   `STT_PROVIDER=faster-whisper`, `FASTER_WHISPER_URL=<https://...>`, `FASTER_WHISPER_API_KEY=<API_KEY ile aynı>`,
+   `MOCK_STT=false`, `MAX_AUDIO_MB=50`.
+4. Claude: adım 7 (`ANTHROPIC_API_KEY`, `MOCK_AI=false`).
+5. Sunucuyu yeniden başlat (yerelde `npm run dev`, Vercel'de yeniden deploy). Oturum ekranındaki "Demo kaydını kullan"
+   butonu kaybolur; gerçek kayıt yükleyip "Transkript Et ve Değerlendir"e bas.
+6. Colab adresi her oturumda değişir; demo öncesi `FASTER_WHISPER_URL`'i güncelle.
+
+### 12a. Hackathon kurulumu: Whisper bu bilgisayarda (Windows + NVIDIA GPU)
+
+Uygulama ve Whisper aynı bilgisayarda çalışır; tünel gerekmez (Vercel sitesi bu Whisper'a erişemez).
+
+1. Python ortamı: `C:\whisper-testenv` (faster-whisper + CUDA kütüphaneleri kurulu). Eksikse:
+   `C:\whisper-testenv\Scripts\python.exe -m pip install -r services/stt/requirements.txt`
+2. Model: `large-v3-turbo` (ilk çalıştırmada Hugging Face önbelleğine iner, ~1,5 GB; bu bilgisayarda zaten var).
+3. Whisper'ı başlat (repo kökünden, ayrı bir terminalde):
+   `.\services\stt\start-local.ps1` — `http://127.0.0.1:8000`, GPU. GPU yoksa `-Cpu` (small model, yavaş).
+   Betik `.env.local`'daki `FASTER_WHISPER_API_KEY`'i sunucuya verir; uygulama aynı anahtarı gönderir.
+4. `.env.local`: `STT_PROVIDER=faster-whisper`, `FASTER_WHISPER_URL=http://127.0.0.1:8000`, `FASTER_WHISPER_API_KEY=<rastgele>`,
+   `MOCK_STT=false`, `MAX_AUDIO_MB=50`.
+5. Değerlendirme modeli (ücretsiz, ADR-027): https://aistudio.google.com → **Get API key** → anahtarı `.env.local`'da `GEMINI_API_KEY=`'e yaz; `AI_PROVIDER=gemini`, `MOCK_AI=false`. (Ücretli alternatif: `AI_PROVIDER=anthropic` + `ANTHROPIC_API_KEY`.) Anahtar yokken `MOCK_AI=true` kalmalı, yoksa uygulama açılmaz.
+6. `.env.local` değişince `npm run dev`'i yeniden başlat.
+   Gemini anahtarını/modelini uygulamadan bağımsız denemek için: `npx tsx scripts/try-gemini.ts [model]` (HTTP durumunu ve yanıtı yazar, anahtarı yazmaz). `503 high demand` geçici yoğunluktur; başka bir model deneyin.
+7. Test: 62 sn'lik bir kayıt RTX 3060'ta ~4 sn'de yazıya döküldü.
 
 ## 13. Demo provası
 

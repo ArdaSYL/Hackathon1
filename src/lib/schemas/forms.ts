@@ -101,27 +101,29 @@ export const groupingSaveSchema = z.object({
   publish: z.boolean().default(false),
 });
 
-export const uploadUrlsSchema = z.object({
-  files: z
-    .array(z.object({ filename: z.string().min(1).max(255), size: z.number().int().min(1) }))
-    .min(1)
-    .max(20),
+/** ADR-022 — one recording per meeting. */
+export const uploadUrlSchema = z.object({
+  file: z.object({ filename: z.string().min(1).max(255), size: z.number().int().min(1) }),
 });
-export const registerRecordingsSchema = z.object({
-  files: z
-    .array(
-      z.object({
-        originalFilename: z.string().min(1).max(255),
-        storagePath: z.string().min(1).max(500),
-      }),
-    )
-    .min(1)
-    .max(20),
+export const registerRecordingSchema = z.object({
+  originalFilename: z.string().min(1).max(255),
+  storagePath: z.string().min(1).max(500),
 });
-export const recordingPatchSchema = z.object({
-  studentId: z.string().uuid().nullable().optional(),
-  offsetSeconds: z.number().min(-3600).max(3600).optional(),
-  ignored: z.boolean().optional(),
+
+/** ADR-020 — a group's meeting time (ISO string with offset) or null to clear it. */
+export const groupMeetingSchema = z.object({
+  meetingAt: z.iso.datetime({ offset: true }).nullable(),
+});
+
+/**
+ * ADR-021/025 — a post-meeting test, copied to the chosen groups of the published grouping
+ * (all of them when groupIds is omitted).
+ */
+export const postTestCreateSchema = z.object({
+  title: trimmed(200),
+  durationMinutes: z.number().int().min(1).max(240).default(20),
+  questionIds: z.array(z.string().uuid()).min(1).max(100),
+  groupIds: z.array(z.string().uuid()).min(1).max(50).optional(),
 });
 
 const rubricScore = z.number().int().min(0).max(10);
@@ -131,7 +133,7 @@ export const evaluationPatchSchema = z.object({
       concept_accuracy: rubricScore,
       coverage: rubricScore,
       clarity: rubricScore,
-      participation: rubricScore,
+      collaboration: rubricScore,
     })
     .optional(),
   misconceptions: z

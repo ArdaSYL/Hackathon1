@@ -18,8 +18,6 @@ export interface SttInput {
   language: "tr";
   /** Topic key concepts, comma separated (TRN-02 / TRN-07). */
   prompt?: string;
-  /** Mock only: which fixtures/stt/student_N.json to return (0-based, ADR-010). */
-  mockIndex?: number;
 }
 
 export interface SttProvider {

@@ -15,11 +15,12 @@ export interface EvaluationDraft {
   summary: string;
 }
 
-export interface StudentPanelProps {
-  status: "suggested" | "approved" | "not_evaluable";
+export interface GroupPanelProps {
+  status: "suggested" | "approved";
   totalScore: number;
   rationale: string | null;
-  speaking: { seconds: number; share: number } | null;
+  discussionNote: string | null;
+  memberCount: number;
   teacherEdited: boolean;
   draft: EvaluationDraft;
   dirty: boolean;
@@ -31,28 +32,15 @@ export interface StudentPanelProps {
   onJump: (timestampSec: number) => void;
 }
 
-/** Right 40%: one student's AI suggestion, editable until approved (SPEC §12.2/9). */
-export function StudentEvaluationPanel(p: StudentPanelProps) {
+/**
+ * Right 40%: the AI suggestion for the whole meeting, editable until approved
+ * (SPEC §12.2/9, ADR-022). Approval gives every group member the same score.
+ */
+export function GroupEvaluationPanel(p: GroupPanelProps) {
   const [newMc, setNewMc] = useState({ quote: "", ts: "", explanation: "", correct: "" });
   const [newMissing, setNewMissing] = useState("");
   const editable = p.status === "suggested";
   const d = p.draft;
-
-  if (p.status === "not_evaluable") {
-    return (
-      <Card className="flex flex-col gap-2">
-        <Badge tone="neutral" className="self-start">
-          {t.evaluation.notEvaluableBadge}
-        </Badge>
-        <p className="text-sm">{t.evaluation.notEvaluable}</p>
-        {p.speaking && (
-          <p className="text-xs text-muted">
-            {t.evaluation.speaking(p.speaking.seconds, p.speaking.share)}
-          </p>
-        )}
-      </Card>
-    );
-  }
 
   return (
     <Card className="flex flex-col gap-5">
@@ -60,11 +48,7 @@ export function StudentEvaluationPanel(p: StudentPanelProps) {
         <div>
           <p className="text-xs uppercase text-muted">{t.evaluation.totalScore}</p>
           <p className="tabular text-5xl font-semibold text-primary">{p.totalScore}</p>
-          {p.speaking && (
-            <p className="mt-1 text-xs text-muted">
-              {t.evaluation.speaking(p.speaking.seconds, p.speaking.share)}
-            </p>
-          )}
+          <p className="mt-1 text-xs text-muted">{t.evaluation.groupScoreNote(p.memberCount)}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <Badge tone={p.status === "approved" ? "success" : "accent"}>
@@ -83,6 +67,12 @@ export function StudentEvaluationPanel(p: StudentPanelProps) {
         <p className="text-sm text-muted">
           <span className="font-medium text-text">{t.evaluation.rationale}: </span>
           {p.rationale}
+        </p>
+      )}
+      {p.discussionNote && (
+        <p className="text-sm text-muted">
+          <span className="font-medium text-text">{t.evaluation.discussionNote}: </span>
+          {p.discussionNote}
         </p>
       )}
 
