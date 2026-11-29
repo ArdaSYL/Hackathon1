@@ -40,6 +40,16 @@ export function scheduledLiveWindow(scheduledStartAt: string, durationMinutes: n
   };
 }
 
+/** Status a due scheduled test should get: live, or closed if its whole window has passed. */
+export function statusWhenDue(
+  scheduledStartAt: string,
+  durationMinutes: number,
+  now = Date.now(),
+): "live" | "closed" {
+  const { ends_at } = scheduledLiveWindow(scheduledStartAt, durationMinutes);
+  return new Date(ends_at).getTime() <= now ? "closed" : "live";
+}
+
 /** Only tests that have not opened yet may move when the meeting time changes. */
 export function canReschedule(a: SchedulableAssessment): boolean {
   return a.status === "draft" || a.status === "published";

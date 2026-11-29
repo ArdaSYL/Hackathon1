@@ -2,7 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { ApiError } from "@/lib/api/errors";
 import { validateAssessmentComposition } from "@/lib/domain/composition";
-import { isDueToStart, scheduledLiveWindow } from "@/lib/domain/meetings";
+import { isDueToStart, scheduledLiveWindow, statusWhenDue } from "@/lib/domain/meetings";
 import { t } from "@/lib/i18n/tr";
 import type { assessmentCreateSchema } from "@/lib/schemas/forms";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,12 +21,32 @@ export async function activateDueAssessments(list: AssessmentRow[]): Promise<Ass
   const now = Date.now();
   return Promise.all(
     list.map(async (a) => {
+      // A group's post-meeting copy has no teacher to close it: close it once its time is up.
+      // (Open attempts are scored lazily by finalizeExpiredAttempts on the next read.)
+      if (
+        a.type === "post" &&
+        a.group_id &&
+        a.status === "live" &&
+        a.ends_at &&
+        new Date(a.ends_at).getTime() <= now
+      ) {
+        return row<AssessmentRow>(
+          await db()
+            .from("assessments")
+            .update({ status: "closed" })
+            .eq("id", a.id)
+            .select("*")
+            .single(),
+        );
+      }
       if (!isDueToStart(a, now) || !a.scheduled_start_at) return a;
       const window = scheduledLiveWindow(a.scheduled_start_at, a.duration_minutes);
+      // Nobody can have started it before it opened, so a missed window closes it directly.
+      const status = statusWhenDue(a.scheduled_start_at, a.duration_minutes, now);
       const updated = maybeRow<AssessmentRow>(
         await db()
           .from("assessments")
-          .update({ status: "live", ...window })
+          .update({ status, ...window })
           .eq("id", a.id)
           .eq("status", "published")
           .select("*")

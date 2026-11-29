@@ -136,6 +136,7 @@ export async function saveGroupingDraft(
 
 export async function publishGrouping(teacherId: string, runId: string) {
   const { run } = await getOwnedGroupingRun(db(), teacherId, runId);
+  await withdrawUnopenedPostTests(run.topic_id, runId);
   check(
     await db()
       .from("grouping_runs")
@@ -150,6 +151,44 @@ export async function publishGrouping(teacherId: string, runId: string) {
       .eq("id", runId)
       .select("*")
       .single(),
+  );
+}
+
+/**
+ * ADR-024 — when a new grouping replaces the published one, post-meeting test copies made for
+ * the old groups that have not opened yet are deleted (nobody can have attempted them).
+ * Opened or closed copies stay for their results.
+ */
+async function withdrawUnopenedPostTests(topicId: string, keepRunId: string) {
+  const oldRuns = rows<GroupingRunRow>(
+    await db()
+      .from("grouping_runs")
+      .select("id")
+      .eq("topic_id", topicId)
+      .eq("status", "published")
+      .neq("id", keepRunId),
+  );
+  if (!oldRuns.length) return;
+  const oldGroups = rows<GroupRow>(
+    await db()
+      .from("groups")
+      .select("id")
+      .in(
+        "grouping_run_id",
+        oldRuns.map((r) => r.id),
+      ),
+  );
+  if (!oldGroups.length) return;
+  check(
+    await db()
+      .from("assessments")
+      .delete()
+      .eq("type", "post")
+      .in("status", ["draft", "published"])
+      .in(
+        "group_id",
+        oldGroups.map((g) => g.id),
+      ),
   );
 }
 
@@ -213,6 +252,20 @@ export async function getPublishedGroups(teacherId: string, topicId: string) {
   )[0];
   if (!run) return null;
   return { run, groups: await loadGroups(run.id) };
+}
+
+/** ADR-026 — replaced groupings of a topic, newest first, for the teacher's archive page. */
+export async function listArchivedGroupings(teacherId: string, topicId: string) {
+  await getOwnedTopic(db(), teacherId, topicId);
+  const runs = rows<GroupingRunRow>(
+    await db()
+      .from("grouping_runs")
+      .select("*")
+      .eq("topic_id", topicId)
+      .eq("status", "archived")
+      .order("created_at", { ascending: false }),
+  );
+  return Promise.all(runs.map(async (run) => ({ run, groups: await loadGroups(run.id) })));
 }
 
 /** Student "Grubum" (MTC-10): names only — no scores, tiers or averages. */

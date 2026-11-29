@@ -115,11 +115,15 @@ export const groupMeetingSchema = z.object({
   meetingAt: z.iso.datetime({ offset: true }).nullable(),
 });
 
-/** ADR-021 — a post-meeting test, copied once per group of the published grouping. */
+/**
+ * ADR-021/025 — a post-meeting test, copied to the chosen groups of the published grouping
+ * (all of them when groupIds is omitted).
+ */
 export const postTestCreateSchema = z.object({
   title: trimmed(200),
   durationMinutes: z.number().int().min(1).max(240).default(20),
   questionIds: z.array(z.string().uuid()).min(1).max(100),
+  groupIds: z.array(z.string().uuid()).min(1).max(50).optional(),
 });
 
 const rubricScore = z.number().int().min(0).max(10);

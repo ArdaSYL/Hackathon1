@@ -111,3 +111,16 @@
 - [x] Hata düzeltmesi: sınav sırasında sayfa yenilenince geri sayım bir an 0 görünüp testi otomatik teslim ediyordu (`useCountdown`).
 - [x] 0006 Supabase'de çalıştırıldı; demo seed ve tarayıcıda uçtan uca denendi (mock STT/AI).
 - [ ] Geliştirici: faster-whisper sunucusu + Claude anahtarını bağla (SETUP adım 12).
+
+## 2026-11-29 — Birden fazla test, açık test türü (ADR-024)
+- [x] Testler sekmesinde "Yeni Test Ekle" her zaman görünür; tür seçimi: toplantı öncesi (sıralama) / toplantı sonrası.
+- [x] Test listesi iki bölüm halinde, açıklamalarıyla.
+- [x] Yeni gruplama yayınlanınca eski gruplara ait açılmamış kopyalar silinir; kalanlar "Eski gruplama" etiketli.
+- [x] Süresi geçmiş grup kopyaları otomatik "Kapandı" olur.
+- [x] Toplantı sonrası testi oluştururken grup seçimi (ADR-025).
+- [x] Konu arşivi: kapanmış testler ve eski gruplamalar otomatik olarak sadece öğretmenin gördüğü Arşiv sayfasına taşınır (ADR-026).
+- [x] Yerel Whisper bağlandı: `services/stt` sunucusu bu bilgisayarın GPU'sunda (`start-local.ps1`), uygulama `.env.local` ile ona bağlı; uygulamada gerçek transkript denendi.
+- [x] Whisper sunucusu Windows düzeltmeleri: geçici dosya kilidi, pip ile kurulan CUDA DLL yolları.
+- [ ] Geliştirici: `.env.local`'a `ANTHROPIC_API_KEY` ekle, `MOCK_AI=false` yap; sonra gerçek Claude değerlendirmesini dene.
+- [x] Gemini (ücretsiz) değerlendirme sağlayıcısı eklendi; `AI_PROVIDER=gemini` (ADR-027).
+- [ ] Geliştirici: aistudio.google.com'dan ücretsiz API anahtarı al, `.env.local`'da `GEMINI_API_KEY`'e yaz, `MOCK_AI=false` yap.

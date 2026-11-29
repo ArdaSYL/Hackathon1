@@ -19,6 +19,8 @@ const optionalString = z
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+/** Free tier in Google AI Studio (ADR-027). */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export const serverEnvSchema = z
   .object({
@@ -26,8 +28,15 @@ export const serverEnvSchema = z
     NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalString,
     SUPABASE_SERVICE_ROLE_KEY: optionalString,
 
+    /** Which LLM evaluates meetings when MOCK_AI=false (ADR-027). */
+    AI_PROVIDER: z
+      .enum(["anthropic", "gemini"])
+      .optional()
+      .transform((v) => v ?? "anthropic"),
     ANTHROPIC_API_KEY: optionalString,
     ANTHROPIC_MODEL: optionalString.transform((v) => v ?? DEFAULT_ANTHROPIC_MODEL),
+    GEMINI_API_KEY: optionalString,
+    GEMINI_MODEL: optionalString.transform((v) => v ?? DEFAULT_GEMINI_MODEL),
     MOCK_AI: flag(true),
 
     STT_PROVIDER: z
@@ -48,7 +57,14 @@ export const serverEnvSchema = z
       .transform((v) => v ?? 25),
   })
   .superRefine((env, ctx) => {
-    if (!env.MOCK_AI && !env.ANTHROPIC_API_KEY) {
+    if (!env.MOCK_AI && env.AI_PROVIDER === "gemini" && !env.GEMINI_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GEMINI_API_KEY"],
+        message: "MOCK_AI=false ve AI_PROVIDER=gemini iken GEMINI_API_KEY zorunludur.",
+      });
+    }
+    if (!env.MOCK_AI && env.AI_PROVIDER === "anthropic" && !env.ANTHROPIC_API_KEY) {
       ctx.addIssue({
         code: "custom",
         path: ["ANTHROPIC_API_KEY"],

@@ -117,6 +117,23 @@ Bu projede seçilen STT budur (dosya boyutu sınırı yok, dakika başı ücret 
    butonu kaybolur; gerçek kayıt yükleyip "Transkript Et ve Değerlendir"e bas.
 6. Colab adresi her oturumda değişir; demo öncesi `FASTER_WHISPER_URL`'i güncelle.
 
+### 12a. Hackathon kurulumu: Whisper bu bilgisayarda (Windows + NVIDIA GPU)
+
+Uygulama ve Whisper aynı bilgisayarda çalışır; tünel gerekmez (Vercel sitesi bu Whisper'a erişemez).
+
+1. Python ortamı: `C:\whisper-testenv` (faster-whisper + CUDA kütüphaneleri kurulu). Eksikse:
+   `C:\whisper-testenv\Scripts\python.exe -m pip install -r services/stt/requirements.txt`
+2. Model: `large-v3-turbo` (ilk çalıştırmada Hugging Face önbelleğine iner, ~1,5 GB; bu bilgisayarda zaten var).
+3. Whisper'ı başlat (repo kökünden, ayrı bir terminalde):
+   `.\services\stt\start-local.ps1` — `http://127.0.0.1:8000`, GPU. GPU yoksa `-Cpu` (small model, yavaş).
+   Betik `.env.local`'daki `FASTER_WHISPER_API_KEY`'i sunucuya verir; uygulama aynı anahtarı gönderir.
+4. `.env.local`: `STT_PROVIDER=faster-whisper`, `FASTER_WHISPER_URL=http://127.0.0.1:8000`, `FASTER_WHISPER_API_KEY=<rastgele>`,
+   `MOCK_STT=false`, `MAX_AUDIO_MB=50`.
+5. Değerlendirme modeli (ücretsiz, ADR-027): https://aistudio.google.com → **Get API key** → anahtarı `.env.local`'da `GEMINI_API_KEY=`'e yaz; `AI_PROVIDER=gemini`, `MOCK_AI=false`. (Ücretli alternatif: `AI_PROVIDER=anthropic` + `ANTHROPIC_API_KEY`.) Anahtar yokken `MOCK_AI=true` kalmalı, yoksa uygulama açılmaz.
+6. `.env.local` değişince `npm run dev`'i yeniden başlat.
+   Gemini anahtarını/modelini uygulamadan bağımsız denemek için: `npx tsx scripts/try-gemini.ts [model]` (HTTP durumunu ve yanıtı yazar, anahtarı yazmaz). `503 high demand` geçici yoğunluktur; başka bir model deneyin.
+7. Test: 62 sn'lik bir kayıt RTX 3060'ta ~4 sn'de yazıya döküldü.
+
 ## 13. Demo provası
 
 1. Gerçek modda (`MOCK_STT=false`, `MOCK_AI=false`) bir kez uçtan uca çalıştır.

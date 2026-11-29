@@ -6,6 +6,7 @@ import {
   POST_TEST_DELAY_MINUTES,
   postTestStartAt,
   scheduledLiveWindow,
+  statusWhenDue,
   toTurkeyInputValue,
 } from "../meetings";
 
@@ -45,6 +46,15 @@ describe("scheduledLiveWindow / canReschedule", () => {
   it("only moves tests that have not opened", () => {
     expect(canReschedule({ status: "published", scheduled_start_at: null })).toBe(true);
     expect(canReschedule({ status: "live", scheduled_start_at: null })).toBe(false);
+  });
+});
+
+describe("statusWhenDue", () => {
+  it("is live inside the window and closed once it is over", () => {
+    const at = "2026-12-01T10:40:00.000Z";
+    const t0 = new Date(at).getTime();
+    expect(statusWhenDue(at, 20, t0 + 60_000)).toBe("live");
+    expect(statusWhenDue(at, 20, t0 + 20 * 60_000)).toBe("closed");
   });
 });
 

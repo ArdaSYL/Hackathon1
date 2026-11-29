@@ -15,7 +15,9 @@ import type {
   AssessmentRow,
   AttemptRow,
   AttemptStatus,
+  GroupingRunRow,
   GroupMemberRow,
+  GroupRow,
   ViolationRow,
 } from "@/types/db";
 import type { ViolationType } from "@/lib/domain/lockdown";
@@ -311,12 +313,29 @@ async function getStudentAssessment(studentId: string, assessmentId: string) {
   return a;
 }
 
+/**
+ * The student's groups in a CURRENTLY published grouping (ADR-026): copies made for a replaced
+ * grouping are archived and never shown to or opened by students.
+ */
 async function myGroupIds(studentId: string) {
-  return new Set(
-    rows<GroupMemberRow>(
-      await db().from("group_members").select("group_id").eq("student_id", studentId),
-    ).map((m) => m.group_id),
+  const ids = rows<GroupMemberRow>(
+    await db().from("group_members").select("group_id").eq("student_id", studentId),
+  ).map((m) => m.group_id);
+  if (!ids.length) return new Set<string>();
+  const groups = rows<GroupRow>(
+    await db().from("groups").select("id, grouping_run_id").in("id", ids),
   );
+  if (!groups.length) return new Set<string>();
+  const published = new Set(
+    rows<GroupingRunRow>(
+      await db()
+        .from("grouping_runs")
+        .select("id")
+        .in("id", [...new Set(groups.map((g) => g.grouping_run_id))])
+        .eq("status", "published"),
+    ).map((r) => r.id),
+  );
+  return new Set(groups.filter((g) => published.has(g.grouping_run_id)).map((g) => g.id));
 }
 
 async function getOwnAttempt(studentId: string, attemptId: string) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ANTHROPIC_MODEL, parseServerEnv } from "../env";
+import { DEFAULT_ANTHROPIC_MODEL, DEFAULT_GEMINI_MODEL, parseServerEnv } from "../env";
 
 describe("parseServerEnv", () => {
   it("defaults to mock mode without any keys", () => {
@@ -24,5 +24,14 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ MOCK_STT: "false", STT_PROVIDER: "faster-whisper" })).toThrow(
       /FASTER_WHISPER_URL/,
     );
+  });
+
+  it("requires GEMINI_API_KEY (not the Anthropic key) when AI_PROVIDER=gemini", () => {
+    expect(() => parseServerEnv({ MOCK_AI: "false", AI_PROVIDER: "gemini" })).toThrow(
+      /GEMINI_API_KEY/,
+    );
+    const env = parseServerEnv({ MOCK_AI: "false", AI_PROVIDER: "gemini", GEMINI_API_KEY: "g" });
+    expect(env.AI_PROVIDER).toBe("gemini");
+    expect(env.GEMINI_MODEL).toBe(DEFAULT_GEMINI_MODEL);
   });
 });

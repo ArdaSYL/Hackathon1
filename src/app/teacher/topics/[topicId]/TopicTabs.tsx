@@ -3,10 +3,9 @@ import { Badge, buttonClasses, Card, EmptyState, type BadgeTone } from "@/compon
 import { t } from "@/lib/i18n/tr";
 import { listTopicAssessments } from "@/lib/server/services/assessments";
 import { getPublishedGroups } from "@/lib/server/services/grouping";
-import { listQuestions } from "@/lib/server/services/questions";
 import { listTopicSessions } from "@/lib/server/services/sessions";
 import type { AssessmentRow, SessionStatus } from "@/types/db";
-import { CreateSessionButton, MeetingTimeEditor, PostTestClient } from "./TopicClient";
+import { CreateSessionButton, MeetingTimeEditor } from "./TopicClient";
 
 function postTestLine(a: AssessmentRow | undefined) {
   if (!a) return null;
@@ -17,19 +16,10 @@ function postTestLine(a: AssessmentRow | undefined) {
   return `${t.postTests.title}: ${t.assessments.status[a.status]}`;
 }
 
-export async function GroupsTab({
-  teacherId,
-  topicId,
-  topicTitle,
-}: {
-  teacherId: string;
-  topicId: string;
-  topicTitle: string;
-}) {
-  const [published, assessments, questions] = await Promise.all([
+export async function GroupsTab({ teacherId, topicId }: { teacherId: string; topicId: string }) {
+  const [published, assessments] = await Promise.all([
     getPublishedGroups(teacherId, topicId),
     listTopicAssessments(teacherId, topicId),
-    listQuestions(teacherId, topicId),
   ]);
   const link = (
     <Link href={`/teacher/topics/${topicId}/grouping`} className={buttonClasses("primary")}>
@@ -41,8 +31,8 @@ export async function GroupsTab({
   const postTests = assessments.filter(
     (a) => a.type === "post" && a.group_id && groupIds.has(a.group_id),
   );
+  // Newest copy first (the list is ordered by creation, newest first).
   const postTestFor = (groupId: string) => postTests.find((a) => a.group_id === groupId);
-  const hasPostTests = postTests.length > 0;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -66,19 +56,15 @@ export async function GroupsTab({
           </Card>
         ))}
       </div>
-      {!hasPostTests && (
-        <PostTestClient
-          topicId={topicId}
-          defaultTitle={t.postTests.defaultTitle(topicTitle)}
-          questions={questions.map((q) => ({
-            id: q.id,
-            text: q.text,
-            options: q.options,
-            correctIndex: q.correct_index,
-            difficulty: q.difficulty,
-          }))}
-        />
-      )}
+      <p className="text-sm text-muted">
+        {t.postTests.addFromTests}{" "}
+        <Link
+          href={`/teacher/topics/${topicId}?tab=assessments`}
+          className="text-primary underline"
+        >
+          {t.assessments.title}
+        </Link>
+      </p>
     </div>
   );
 }

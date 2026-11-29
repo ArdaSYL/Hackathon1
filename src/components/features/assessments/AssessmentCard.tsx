@@ -13,6 +13,8 @@ export interface AssessmentItem {
   type: "placement" | "post";
   /** Scheduled opening time of a post-meeting copy (ADR-021). */
   opensAt?: string | null;
+  /** Copy made for a grouping that has since been replaced (ADR-024). */
+  oldGrouping?: boolean;
 }
 
 const TONE: Record<AssessmentStatus, BadgeTone> = {
@@ -28,12 +30,15 @@ export function AssessmentCard({
   onStart,
   onClose,
   pending,
+  readOnly = false,
 }: {
   a: AssessmentItem;
-  onPublish: () => void;
-  onStart: () => void;
-  onClose: () => void;
+  onPublish?: () => void;
+  onStart?: () => void;
+  onClose?: () => void;
   pending?: boolean;
+  /** Archive view (ADR-026): status and results link only, no actions. */
+  readOnly?: boolean;
 }) {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
@@ -49,18 +54,19 @@ export function AssessmentCard({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {a.oldGrouping && <Badge tone="warning">{t.assessments.oldGrouping}</Badge>}
         <Badge tone={TONE[a.status]}>{t.assessments.status[a.status]}</Badge>
-        {a.status === "draft" && (
+        {!readOnly && a.status === "draft" && (
           <Button size="sm" onClick={onPublish} loading={pending}>
             {t.assessments.publish}
           </Button>
         )}
-        {a.status === "published" && (
+        {!readOnly && a.status === "published" && (
           <Button size="sm" onClick={onStart} loading={pending}>
             {t.assessments.start}
           </Button>
         )}
-        {(a.status === "live" || a.status === "published") && (
+        {!readOnly && (a.status === "live" || a.status === "published") && (
           <Link
             href={`/teacher/assessments/${a.id}/monitor`}
             className={buttonClasses("secondary", "sm")}
@@ -68,7 +74,7 @@ export function AssessmentCard({
             {t.assessments.monitor}
           </Link>
         )}
-        {a.status === "live" && (
+        {!readOnly && a.status === "live" && (
           <Button size="sm" variant="danger" onClick={onClose} loading={pending}>
             {t.assessments.closeTest}
           </Button>

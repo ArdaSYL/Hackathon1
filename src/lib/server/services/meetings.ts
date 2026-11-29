@@ -51,6 +51,11 @@ export async function createPostTests(
   const { topic } = await getOwnedTopic(db(), teacherId, topicId);
   const published = await getPublishedGroups(teacherId, topicId);
   if (!published?.groups.length) throw new ApiError("conflict", t.postTests.needsGroups);
+  // ADR-025 — only the chosen groups; every id must belong to the published grouping.
+  const wanted = input.groupIds ? new Set(input.groupIds) : null;
+  if (wanted && [...wanted].some((id) => !published.groups.some((g) => g.id === id)))
+    throw new ApiError("invalid_input");
+  const targets = wanted ? published.groups.filter((g) => wanted.has(g.id)) : published.groups;
   const qs = rows<QuestionRow>(
     await db().from("questions").select("id, topic_id").in("id", input.questionIds),
   );
@@ -58,7 +63,7 @@ export async function createPostTests(
     throw new ApiError("invalid_input");
 
   const created: AssessmentRow[] = [];
-  for (const g of published.groups) {
+  for (const g of targets) {
     const a = row<AssessmentRow>(
       await db()
         .from("assessments")

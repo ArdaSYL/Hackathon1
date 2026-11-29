@@ -38,7 +38,7 @@ export async function getLeaderboard(
       .select("*")
       .eq("class_id", classId)
       .eq("type", "post")
-      .eq("status", "live")
+      .in("status", ["live", "closed"])
       .lte("ends_at", new Date().toISOString()),
   );
   for (const a of expired) await finalizeExpiredAttempts(a);

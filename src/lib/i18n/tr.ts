@@ -169,6 +169,21 @@ export const t = {
     onlyPublishedCanStart: "Sadece yayınlanmış testler başlatılabilir.",
     defaultTitle: (topic: string) => `${topic} — Sıralama Testi`,
     type: { placement: "Sıralama testi", post: "Toplantı sonrası testi" },
+    newTest: "Yeni Test Ekle",
+    oldGrouping: "Eski gruplama",
+    chooseType: "Test türü",
+    section: {
+      placement: {
+        title: "Toplantı öncesi — Sıralama testi",
+        hint: "Tüm sınıf girer; öğretmen başlatır. Gruplar en son kapanan sıralama testine göre oluşturulur. Puan tablosuna eklenmez.",
+        empty: "Henüz sıralama testi yok.",
+      },
+      post: {
+        title: "Toplantı sonrası testi",
+        hint: "Seçtiğiniz gruplara ayrı kopya; her kopya grubun toplantı saatinden 40 dk sonra kendiliğinden açılır. Puanı (yüzde) puan tablosuna eklenir.",
+        empty: "Henüz toplantı sonrası testi yok.",
+      },
+    },
     opensAt: (when: string) => `Otomatik açılış: ${when}`,
     waitingMeetingTime: "Grubun toplantı saati belirlenince açılış zamanı ayarlanır.",
   },
@@ -297,8 +312,13 @@ export const t = {
   postTests: {
     title: "Toplantı Sonrası Testi",
     hint: "Test her grup için ayrı kopyalanır ve o grubun toplantısından 40 dakika sonra kendiliğinden açılır. Puanlar (yüzde olarak) puan tablosuna eklenir.",
-    create: "Her gruba yayınla",
-    needsGroups: "Önce grupları yayınlayın.",
+    create: "Seçilen gruplara yayınla",
+    needsGroups: "Önce grupları yayınlayın; toplantı sonrası testi gruplara kopyalanır.",
+    addFromTests: "Toplantı sonrası testlerini eklemek ve görmek için:",
+    groups: "Hangi gruplara?",
+    groupsHint:
+      "Seçilen her gruba ayrı kopya gider ve o grubun toplantı saatinden 40 dk sonra açılır.",
+    pickGroup: "En az bir grup seçin.",
     copyTitle: (title: string, group: string) => `${title} — ${group}`,
     defaultTitle: (topic: string) => `${topic} — Toplantı Sonrası Testi`,
     created: (n: number) => `${n} grup için test yayınlandı.`,
@@ -400,6 +420,19 @@ export const t = {
     sources: "Kaynak sayısı",
     empty: "Henüz puan yok.",
     you: "(sen)",
+  },
+  archive: {
+    link: "Arşiv",
+    title: "Arşiv",
+    description:
+      "Kapanmış testler ve yerine yenisi yayınlanan gruplamalar burada saklanır. Bu sayfayı sadece öğretmen görür.",
+    back: "← Konuya dön",
+    tests: "Arşivlenmiş testler",
+    noTests: "Arşivde test yok.",
+    groupings: "Eski gruplamalar",
+    noGroupings: "Arşivde gruplama yok.",
+    groupingOf: (when: string) => `${when} tarihli gruplama`,
+    seeArchive: "Kapanmış testler Arşiv sayfasında.",
   },
   dashboard: {
     teacherGreeting: (name: string) => `Merhaba, ${name}`,
