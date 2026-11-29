@@ -72,6 +72,15 @@ Seed idempotent'tir; tekrar çalıştırmak mevcut kullanıcıları yeniden olu�
 2. `ANTHROPIC_API_KEY=<anahtar>`, `ANTHROPIC_MODEL=<güncel Sonnet model id'si>` (varsayılan `claude-sonnet-5-5`).
 3. `MOCK_AI=false`.
 
+## 7b. (Ücretsiz alternatif) Google Gemini
+
+Claude yerine Gemini'nin ücretsiz katmanıyla gerçek YZ değerlendirmesi yapılabilir:
+
+1. https://aistudio.google.com → **Get API key** → anahtar oluştur (kart gerekmez).
+2. Env: `MOCK_AI=false`, `AI_PROVIDER=gemini`, `GEMINI_API_KEY=<anahtar>`.
+3. `GEMINI_MODEL`: AI Studio'daki güncel ücretsiz model kimliğini yaz (varsayılan `gemini-3.8-flash`; model adları sık değişir, ai.google.dev'de kontrol edin).
+4. Not: Ücretsiz katmanda veriler model eğitimi için kullanılabilir. Demo sentetik veri ve maskeli isim kullandığı için sorun yok; gerçek öğrenci verisi için ücretli/sıfır saklama seçeneği gerekir.
+
 ## 8. OpenAI (STT — Whisper)
 
 1. https://platform.openai.com → API key.

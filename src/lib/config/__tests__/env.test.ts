@@ -26,3 +26,14 @@ describe("parseServerEnv", () => {
     );
   });
 });
+
+describe("AI_PROVIDER", () => {
+  it("defaults to anthropic and requires GEMINI_API_KEY for gemini", () => {
+    expect(parseServerEnv({}).AI_PROVIDER).toBe("anthropic");
+    expect(() => parseServerEnv({ MOCK_AI: "false", AI_PROVIDER: "gemini" })).toThrow(
+      /GEMINI_API_KEY/,
+    );
+    const env = parseServerEnv({ MOCK_AI: "false", AI_PROVIDER: "gemini", GEMINI_API_KEY: "x" });
+    expect(env.GEMINI_MODEL).toBeTruthy();
+  });
+});

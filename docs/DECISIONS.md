@@ -146,3 +146,9 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - **Tarih:** 2026-11-29
 - **Hata:** `useCountdown` kalan süreyi state'te tutuyordu; `endsAt` gelmeden ilk değer 0'dı ve ilk 500 ms'lik tike kadar 0 kalıyordu. Test sayfası açıkken öğretmen başlatınca bazı öğrenciler anında "Süre doldu" ile otomatik teslim ediliyordu (yerel uçtan uca testte yakalandı).
 - **Düzeltme:** State'te sadece "şimdi" tutulur, kalan süre her render'da saf `remainingMs()` ile hesaplanır ve `endsAt` yokken `null` döner. Otomatik teslim yalnızca `left === 0` iken tetiklenir. Regresyon senaryosu (bekleme ekranı → başlat → 4 öğrenci) elle doğrulandı.
+
+## ADR-021 — Gemini, ikinci (ücretsiz katmanlı) değerlendirme sağlayıcısı
+- **Tarih:** 2026-11-29
+- **Karar:** `AI_PROVIDER=anthropic|gemini` (varsayılan `anthropic`, SPEC'teki Claude). Gemini, `generateContent` REST çağrısıyla (`fetch`, yeni bağımlılık yok) JSON modunda çalışır; aynı kurallar (kural 12 "aracı çağır" yerine "şemaya uyan tek JSON nesnesi") ve aynı zod doğrulaması + en fazla 2 düzeltici yeniden deneme kullanılır. Maskeleme, alıntı doğrulama ve toplam puan değişmez (sağlayıcıdan bağımsız).
+- **Gerekçe:** Hackathon bütçesi için ücretsiz katmanlı bir seçenek. Şema alanının adına (`responseSchema` / `responseJsonSchema`) bağımlı kalmamak için şema prompt'a yazılır; doğruluk zod ile garanti edilir.
+- Model adı `GEMINI_MODEL` env'inden gelir; kaynaklar arasında güncel model adları tutarsız olduğundan varsayılan değer doğrulanmamıştır.

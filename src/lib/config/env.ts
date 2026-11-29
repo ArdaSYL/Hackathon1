@@ -19,6 +19,8 @@ const optionalString = z
   .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined));
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5";
+/** Check the current free-tier model id on ai.google.dev; override with GEMINI_MODEL. */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 
 export const serverEnvSchema = z
   .object({
@@ -29,6 +31,12 @@ export const serverEnvSchema = z
     ANTHROPIC_API_KEY: optionalString,
     ANTHROPIC_MODEL: optionalString.transform((v) => v ?? DEFAULT_ANTHROPIC_MODEL),
     MOCK_AI: flag(true),
+    AI_PROVIDER: z
+      .enum(["anthropic", "gemini"])
+      .optional()
+      .transform((v) => v ?? "anthropic"),
+    GEMINI_API_KEY: optionalString,
+    GEMINI_MODEL: optionalString.transform((v) => v ?? DEFAULT_GEMINI_MODEL),
 
     STT_PROVIDER: z
       .enum(["openai", "faster-whisper", "mock"])
@@ -48,11 +56,18 @@ export const serverEnvSchema = z
       .transform((v) => v ?? 25),
   })
   .superRefine((env, ctx) => {
-    if (!env.MOCK_AI && !env.ANTHROPIC_API_KEY) {
+    if (!env.MOCK_AI && env.AI_PROVIDER === "anthropic" && !env.ANTHROPIC_API_KEY) {
       ctx.addIssue({
         code: "custom",
         path: ["ANTHROPIC_API_KEY"],
-        message: "MOCK_AI=false iken ANTHROPIC_API_KEY zorunludur.",
+        message: "MOCK_AI=false ve AI_PROVIDER=anthropic iken ANTHROPIC_API_KEY zorunludur.",
+      });
+    }
+    if (!env.MOCK_AI && env.AI_PROVIDER === "gemini" && !env.GEMINI_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GEMINI_API_KEY"],
+        message: "MOCK_AI=false ve AI_PROVIDER=gemini iken GEMINI_API_KEY zorunludur.",
       });
     }
     if (!env.MOCK_STT && env.STT_PROVIDER === "openai" && !env.OPENAI_API_KEY) {

@@ -40,6 +40,24 @@ DEĞERLENDİRME KURALLARI
 11. Transkript otomatik konuşma tanıma ile üretildi; bazı kelimeler yanlış yazılmış olabilir. Bariz bir tanıma hatasını (ör. benzer sesli kelime) öğrencinin kavram yanılgısı sayma.
 12. Yanıtını yalnızca submit_evaluation aracını bir kez çağırarak ver; araç dışında metin yazma. İstatistiklerde listelenen her öğrenci için tam olarak bir kayıt üret. Tüm metinler Türkçe olsun.`;
 
+const TOOL_RULE =
+  "12. Yanıtını yalnızca submit_evaluation aracını bir kez çağırarak ver; araç dışında metin yazma.";
+
+/**
+ * Same rules for providers without tool use (e.g. Gemini JSON mode): rule 12 asks for a
+ * single JSON object matching the given schema instead of a tool call.
+ */
+export function buildJsonModeRules(jsonSchema: unknown): string {
+  if (!EVALUATION_RULES.includes(TOOL_RULE))
+    throw new Error("EVALUATION_RULES rule 12 changed; update buildJsonModeRules");
+  return (
+    EVALUATION_RULES.replace(
+      TOOL_RULE,
+      "12. Yanıtını yalnızca aşağıdaki JSON şemasına uyan TEK bir JSON nesnesi olarak ver; JSON dışında metin, açıklama veya kod bloğu yazma.",
+    ) + `\n\nJSON ŞEMASI:\n${JSON.stringify(jsonSchema)}`
+  );
+}
+
 export function buildContextBlock(input: PromptInput): string {
   return `BAĞLAM
 SINIF DÜZEYİ: ${input.gradeLevel}. sınıf
