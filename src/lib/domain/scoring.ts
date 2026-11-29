@@ -56,6 +56,14 @@ export function percentOf(score: number, maxScore: number): number {
   return maxScore > 0 ? round2((score / maxScore) * 100) : 0;
 }
 
+/**
+ * ADR-023 — leaderboard points for a post-meeting test: the score as a whole percentage
+ * (0-100), so a test weighs the same as a meeting evaluation (also 0-100).
+ */
+export function postTestPoints(scorePercent: number): number {
+  return Math.max(0, Math.min(100, Math.round(scorePercent)));
+}
+
 export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }

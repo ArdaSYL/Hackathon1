@@ -1,0 +1,37 @@
+{
+  "scores": { "concept_accuracy": 6, "coverage": 7, "clarity": 8, "collaboration": 8 },
+  "score_rationale": "Grup kuvvet, net kuvvet, sürtünme, iş ve enerji türlerini çoğunlukla doğru ve örneklerle anlattı. Ancak kütle ile ağırlığın aynı olduğu ve kuvvet bitince hareketin de biteceği yanılgıları tartışmada düzeltilemedi. Öğrenciler birbirine soru sordu ve itiraz etti.",
+  "misconceptions": [
+    {
+      "quote": "Kütle aslında cismin ağırlığıdır, ikisi aynı şey.",
+      "timestamp": "03:25",
+      "explanation": "Kütle ile ağırlık farklı niceliklerdir. Gruptan biri ağırlığın bir kuvvet olduğunu söylemesine rağmen bu görüş sürdürüldü.",
+      "correct_concept": "Kütle cismin madde miktarıdır ve her yerde aynıdır; ağırlık ise cisme etki eden yer çekimi kuvvetidir ve bulunulan yere göre değişir.",
+      "severity": "high"
+    },
+    {
+      "quote": "Hareket eden bir cisme sürekli kuvvet uygulanmazsa durur, kuvvet bitince hareket de biter.",
+      "timestamp": "01:32",
+      "explanation": "Hareketin sürmesi için sürekli kuvvet gerektiği düşünülüyor. Bir öğrenci itiraz etse de görüş değişmedi.",
+      "correct_concept": "Sürtünme gibi kuvvetler olmasaydı hareket eden bir cisim sabit süratle hareketine devam ederdi. Buna eylemsizlik denir; cisimler yavaşlıyorsa bunun nedeni sürtünmedir.",
+      "severity": "high"
+    }
+  ],
+  "missing_concepts": [
+    {
+      "concept": "enerji dönüşümü",
+      "note": "Kinetik ve potansiyel enerji ayrı ayrı anlatıldı ama birinin diğerine dönüşmesinden hiç söz edilmedi."
+    },
+    {
+      "concept": "eylemsizlik",
+      "note": "Sürtünme olmasaydı cismin hareketine devam edeceği söylendi ama eylemsizlik kavramıyla ilişkilendirilmedi."
+    }
+  ],
+  "strengths": [
+    "Net kuvvet halat çekme örneğiyle somutlaştırıldı.",
+    "İş kavramı 'ders çalışmak iş değildir' örneğiyle açıklandı.",
+    "Öğrenciler birbirinin yanlış ifadelerini sorguladı."
+  ],
+  "summary": "Grup konunun büyük kısmını doğru anlattı ve etkileşimli bir tartışma yürüttü. Kütle–ağırlık ayrımı ve eylemsizlik konularında derste tekrar önerilir.",
+  "discussion_quality_note": "Konuşma dengeli ilerledi; görev paylaşımı yapıldı ve sorular soruldu. Yanlış ifadeler fark edildi ancak tartışmada düzeltilemedi; öğretmen desteği önerilir."
+}

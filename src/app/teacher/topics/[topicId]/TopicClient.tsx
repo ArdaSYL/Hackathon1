@@ -13,10 +13,12 @@ import {
   type QuestionFormValues,
 } from "@/components/features/questions/QuestionForm";
 import { QuestionList, type QuestionItem } from "@/components/features/questions/QuestionList";
-import { Button, Card, EmptyState } from "@/components/ui";
+import { Button, Card, EmptyState, Input } from "@/components/ui";
+import { useToast } from "@/components/ui/Toast";
 import { useApiAction } from "@/hooks/useApiAction";
 import { apiFetch } from "@/lib/api/client";
 import { countByDifficulty } from "@/lib/domain/composition";
+import { fromTurkeyInputValue, toTurkeyInputValue } from "@/lib/domain/meetings";
 import type { Difficulty } from "@/lib/domain/types";
 import { t } from "@/lib/i18n/tr";
 
@@ -172,5 +174,87 @@ export function CreateSessionButton({ groupId }: { groupId: string }) {
     >
       {t.sessions.create}
     </Button>
+  );
+}
+
+/** ADR-020 — the teacher sets a group's meeting time (Turkey time). */
+export function MeetingTimeEditor({
+  groupId,
+  meetingAt,
+}: {
+  groupId: string;
+  meetingAt: string | null;
+}) {
+  const { run, pending } = useApiAction();
+  const [value, setValue] = useState(toTurkeyInputValue(meetingAt));
+  const save = (iso: string | null) =>
+    void run(
+      () => apiFetch(`/api/groups/${groupId}`, { method: "PATCH", body: { meetingAt: iso } }),
+      { success: t.meetings.saved },
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      <Input
+        label={t.meetings.label}
+        type="datetime-local"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          loading={pending}
+          disabled={!fromTurkeyInputValue(value)}
+          onClick={() => save(fromTurkeyInputValue(value))}
+        >
+          {t.meetings.save}
+        </Button>
+        {meetingAt && (
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={pending}
+            onClick={() => {
+              setValue("");
+              save(null);
+            }}
+          >
+            {t.meetings.clear}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** ADR-021 — build the post-meeting test once; the server copies it to every group. */
+export function PostTestClient({
+  topicId,
+  questions,
+  defaultTitle,
+}: {
+  topicId: string;
+  questions: QuestionItem[];
+  defaultTitle: string;
+}) {
+  const { run, pending } = useApiAction();
+  const toast = useToast();
+  return (
+    <PlacementBuilder
+      questions={questions}
+      defaultTitle={defaultTitle}
+      pending={pending}
+      heading={t.postTests.title}
+      hint={t.postTests.hint}
+      publishLabel={t.postTests.create}
+      allowDraft={false}
+      defaultDuration={20}
+      onCreate={async (d) => {
+        const res = await run(() =>
+          apiFetch<{ created: number }>(`/api/topics/${topicId}/post-tests`, { body: d }),
+        );
+        if (res) toast(t.postTests.created(res.created), "success");
+      }}
+    />
   );
 }

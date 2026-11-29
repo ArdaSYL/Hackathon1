@@ -11,6 +11,8 @@ export interface AssessmentItem {
   status: AssessmentStatus;
   durationMinutes: number;
   type: "placement" | "post";
+  /** Scheduled opening time of a post-meeting copy (ADR-021). */
+  opensAt?: string | null;
 }
 
 const TONE: Record<AssessmentStatus, BadgeTone> = {
@@ -37,7 +39,14 @@ export function AssessmentCard({
     <Card className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <p className="font-semibold">{a.title}</p>
-        <p className="text-sm text-muted">{t.common.minutes(a.durationMinutes)}</p>
+        <p className="text-sm text-muted">
+          {t.assessments.type[a.type]} · {t.common.minutes(a.durationMinutes)}
+        </p>
+        {a.opensAt && (
+          <p className="text-sm text-primary">
+            {t.assessments.opensAt(t.common.dateTime(a.opensAt))}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[a.status]}>{t.assessments.status[a.status]}</Badge>

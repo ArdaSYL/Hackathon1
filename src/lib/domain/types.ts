@@ -23,8 +23,8 @@ export interface DifficultyBreakdown {
 
 export type ScoreBreakdown = Record<Difficulty, DifficultyBreakdown>;
 
-export interface TranscriptSegment {
-  studentId: string;
+/** A piece of the single meeting recording's transcript (ADR-022). */
+export interface MeetingSegment {
   start: number;
   end: number;
   text: string;

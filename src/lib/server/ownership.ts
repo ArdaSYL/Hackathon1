@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import type {
   AssessmentRow,
   ClassRow,
-  EvaluationRow,
+  GroupEvaluationRow,
   GroupingRunRow,
   GroupRow,
   RecordingRow,
@@ -77,13 +77,13 @@ export async function getOwnedRecording(
   return { recording, ...rest };
 }
 
-export async function getOwnedEvaluation(
+export async function getOwnedGroupEvaluation(
   db: SupabaseClient,
   teacherId: string,
   evaluationId: string,
 ) {
-  const evaluation = row<EvaluationRow>(
-    await db.from("evaluations").select("*").eq("id", evaluationId).maybeSingle(),
+  const evaluation = row<GroupEvaluationRow>(
+    await db.from("group_evaluations").select("*").eq("id", evaluationId).maybeSingle(),
   );
   const rest = await getOwnedSession(db, teacherId, evaluation.session_id);
   return { evaluation, ...rest };

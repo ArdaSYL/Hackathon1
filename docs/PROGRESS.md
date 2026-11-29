@@ -5,7 +5,7 @@
 ## Durum özeti
 - **Son güncelleme:** 2026-11-29
 - **Tamamlanan fazlar:** Faz 0–10
-- **Sıradaki adım:** Geliştirici: `docs/SETUP.md` adımları (Supabase + seed) ve gerçek cihazda demo provası. Kod tarafında: Faz 11 (zaman kalırsa) veya Stitch entegrasyonu.
+- **Sıradaki adım:** Geliştirici: faster-whisper sunucusunu ve Claude anahtarını bağla (`docs/SETUP.md` adım 12). Sonra gerçek bir toplantı kaydıyla uçtan uca prova.
 
 ## Faz 0 — İskelet
 - [x] Next.js + TS strict + Tailwind + ESLint + Prettier + Vitest kurulumu; `npm run typecheck|lint|test|build|seed` script'leri.
@@ -99,3 +99,15 @@
 - **2026-11-28:** Faz 3 tamamlandı (STT/LLM provider'ları, fixture'lar, prompt, mock uçtan uca pipeline testi, faster-whisper servisi).
 - **2026-11-28:** Faz 2 tamamlandı (şema, RLS, storage/realtime, profil trigger'ı, tipler, seed + 40 soru).
 - **2026-11-28:** Faz 1 tamamlandı (tüm saf domain fonksiyonları + DTO'lar + testler).
+
+## 2026-11-29 — Toplantılar, toplantı sonrası testi, grup değerlendirmesi (ADR-020..023)
+- [x] Öğrenci testi teslim edince ana sayfaya döner ve teslim mesajı görür.
+- [x] Öğretmen her gruba toplantı saati atar; saat öğrencinin grup kartında ve oturum ekranında görünür.
+- [x] Toplantı sonrası testi: öğretmen bir kez hazırlar, her gruba kopyalanır, toplantıdan 40 dk sonra kendiliğinden açılır (cron yok, okunurken açılır).
+- [x] Toplantı başına tek ses kaydı; Claude toplantıyı grup olarak değerlendirir (işbirliği rubriği); onayda grubun her üyesi aynı puanı alır.
+- [x] Puan tablosu = toplantı puanı + test puanı (yüzde); toplantı/test/toplam sütunları.
+- [x] Öğrenci arayüzü: ana sayfada canlı testler en üstte, sınıf kartları; sınıfa girince testler, grup ve puan tablosu.
+- [x] Migration `0006_meetings_group_evaluation.sql`; demo seed yeni akışa göre güncellendi.
+- [x] Hata düzeltmesi: sınav sırasında sayfa yenilenince geri sayım bir an 0 görünüp testi otomatik teslim ediyordu (`useCountdown`).
+- [x] 0006 Supabase'de çalıştırıldı; demo seed ve tarayıcıda uçtan uca denendi (mock STT/AI).
+- [ ] Geliştirici: faster-whisper sunucusu + Claude anahtarını bağla (SETUP adım 12).

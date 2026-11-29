@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentOf, scoreAttempt } from "../scoring";
+import { percentOf, postTestPoints, scoreAttempt } from "../scoring";
 import type { QuestionForScoring } from "../types";
 
 const questions: QuestionForScoring[] = [
@@ -77,5 +77,14 @@ describe("percentOf", () => {
   it("rounds to 2 decimals and handles an empty test", () => {
     expect(percentOf(1, 3)).toBe(33.33);
     expect(percentOf(0, 0)).toBe(0);
+  });
+});
+
+describe("postTestPoints (ADR-023)", () => {
+  it("is the whole percentage, clamped to 0-100", () => {
+    expect(postTestPoints(80)).toBe(80);
+    expect(postTestPoints(66.67)).toBe(67);
+    expect(postTestPoints(0)).toBe(0);
+    expect(postTestPoints(120)).toBe(100);
   });
 });

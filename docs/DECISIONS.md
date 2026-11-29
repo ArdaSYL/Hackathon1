@@ -145,3 +145,34 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - **Gerekçe:** Öğretmen testin uzunluğuna kendisi karar vermek istiyor; ağırlıklı puan öğrenci ve öğretmen için anlaşılması zor.
 - **Veritabanı:** Şema değişmedi (migration yok). `attempts.weighted_score` ve `student_tiers.weighted_score` sütunları uyumluluk için duruyor ve artık düz puanı yazıyor. Eski kayıtlar için sonuç sayfası yüzdeyi `raw_score`'dan yeniden hesaplar; dilimler sonuç ve grup önizleme sayfalarında `raw_score`'dan yeniden hesaplanıp kaydedilir.
 - **Grup dengesi:** Puan ölçeği artık test uzunluğuna bağlı olduğu için denge etiketi mutlak puan yerine maksimum puanın payıyla hesaplanır (≤ 3/60 = %5 çok dengeli, ≤ 8/60 ≈ %13,3 dengeli; eski 60 puanlık ölçekteki 3 ve 8 puanın tam karşılığı).
+
+## ADR-020 — Grup toplantı saati
+
+- **Tarih:** 2026-11-29
+- **Karar:** Her grubun bir toplantı zamanı var (`groups.meeting_at`). Öğretmen bunu Konu → Gruplar sekmesindeki grup kartından girer (`PATCH /api/groups/[id]`); öğrenci "Grubum" kartında, öğretmen oturum ekranında görür.
+- **Saat dilimi:** Saat Türkiye saatiyle girilir ve gösterilir. Türkiye 2016'dan beri yaz saati uygulamadan sabit UTC+3 olduğu için `datetime-local` değeri `+03:00` ile ISO'ya çevrilir (`toTurkeyInputValue` / `fromTurkeyInputValue`); sunucu (UTC) ve tarayıcı aynı sonucu üretir. Gösterim `Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul" })`.
+
+## ADR-021 — Toplantı sonrası testi (grup başına kopya, otomatik açılış)
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğretmen toplantı sonrası testini bir kez hazırlar (Gruplar sekmesi); sunucu yayınlanmış gruplamadaki **her grup için ayrı bir `post` test kopyası** oluşturur (`assessments.group_id`). Kopya, grubun toplantısından **40 dakika sonra** kendiliğinden açılır (`assessments.scheduled_start_at = meeting_at + 40 dk`).
+- **Otomatik açılış (cron yok):** Yayınlanmış ve zamanı gelmiş testler, test listesi veya test okunurken "canlı" yapılır (`activateDueAssessments`, koşullu update ile eşzamanlı okumaya karşı güvenli). Canlı pencere planlanan saatten başlar (`started_at = scheduled_start_at`, `ends_at = + süre`), yani geç bakan öğrenci daha az süre görür ama grubun herkesi aynı pencereyi paylaşır.
+- **Görünürlük:** Grup kopyası sadece o grubun üyelerine listelenir ve açılır; canlı izleme ve sonuç ekranı da sadece grup üyelerini sayar.
+- **Saat değişince:** Henüz açılmamış kopyaların açılış zamanı toplantı saatiyle birlikte güncellenir; toplantı saati yoksa kopya "yayında" bekler (öğretmen isterse elle başlatabilir).
+
+## ADR-022 — Toplantı başına tek ses kaydı ve grup puanı
+
+- **Tarih:** 2026-11-29
+- **Karar:** Katılımcı başına ses dosyası, dosya adı → öğrenci eşleştirmesi, konuşma istatistikleri ve öğrenci başına değerlendirme kaldırıldı. Her toplantı (oturum) için **tek bir ses kaydı** yüklenir (yeni yükleme öncekinin yerine geçer), Whisper ile transkript edilir ve Claude **toplantıyı bir bütün olarak** değerlendirir.
+- **Rubrik:** kavram doğruluğu 0.40, kapsam 0.25, açıklık 0.15, **işbirliği** 0.20 (bireysel "katılım" yerine grubun etkileşimi). Toplamı kod hesaplar (0–100).
+- **Puan:** Değerlendirme `group_evaluations` tablosunda oturum başına tek satır. Öğretmen onaylayınca grubun **her üyesi** aynı puanı alır (`score_entries`, `source_type='session'`); onay kaldırılınca hepsi silinir.
+- **Eşik:** Transkript 80 kelimeden azsa LLM'e gönderilmez ("yeterli konuşma yok").
+- **Gizlilik:** Konuşmacı bilgisi olmadığı için transkripte etiket eklenmez; konuşmada geçen öğrenci adları yine `Öğrenci_N` ile maskelenir ve öğretmen ekranında geri açılır.
+- **Veritabanı:** `0006_meetings_group_evaluation.sql`. Eski `evaluations` ve `speaking_stats` tabloları silinmedi (veri kaybı olmasın diye) ama artık kullanılmıyor. Kayıt bucket'ı limiti 50 MB'a çıkarıldı (Supabase ücretsiz plan üst sınırı).
+
+## ADR-023 — Puan tablosu = toplantı puanı + toplantı sonrası test puanı
+
+- **Tarih:** 2026-11-29
+- **Karar:** Öğrencinin puanı, onaylanmış toplantı puanlarının (0–100) ve toplantı sonrası test puanlarının toplamıdır. Test puanı **yüzde** olarak eklenir (ör. 15 sorudan 12 doğru → 80 puan), böylece bir test bir toplantıyla eşit ağırlıktadır (`postTestPoints`).
+- Test puanı öğretmen onayı beklemez; deneme teslim edildiğinde (veya süre dolup otomatik teslim edildiğinde) `score_entries`'e `source_type='post_test'` ile yazılır. Süresi dolmuş denemeler puan tablosu okunurken de sonlandırılır.
+- Sıralama testi puanı yine puan tablosuna girmez (PTS-03). Tablo `buildLeaderboard` saf fonksiyonuyla toplantı, test ve toplam sütunlarını hesaplar; eşit puanlar aynı sırayı alır.

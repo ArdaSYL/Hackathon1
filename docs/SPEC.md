@@ -235,20 +235,20 @@ ID'ler tam gereksinim dokümanıyla aynıdır (Ek A). `H-` ile başlayanlar hack
 ### 5.8 Ses Kaydı ve Transkripsiyon
 | ID | Gereksinim | Not |
 |---|---|---|
-| H-01 | Öğretmen bir grup oturumu için Zoom local kaydının katılımcı bazlı ses dosyalarını platforma yükleyebilmelidir. | Çoklu dosya, sürükle-bırak |
-| H-02 | Sistem dosya adındaki katılımcı adından öğrenciyi otomatik eşleştirmeli; eşleşmeyenleri öğretmen elle seçebilmelidir. | Bölüm 8.8 |
-| TRN-01 | Yüklenen her ses dosyası Whisper ile (dil: Türkçe) transkript edilmelidir. | Provider: openai / faster-whisper / mock |
+| H-01 | Öğretmen bir grup toplantısının **tek ses kaydını** yükleyebilmelidir; yeni yükleme öncekinin yerine geçer. | ADR-022 |
+| TRN-01 | Kayıt Whisper ile (dil: Türkçe) transkript edilmelidir. | Provider: openai / faster-whisper / mock |
 | TRN-02 | STT servisi Türkçe dilini yüksek doğrulukla desteklemelidir. | Konu ana kavramları `prompt` olarak verilir |
-| TRN-03 | Transkript konuşmacı etiketli ve zaman damgalı olmalıdır. | |
-| TRN-04 | Her öğrencinin toplam konuşma süresi ve konuşma payı (%) hesaplanmalıdır. | |
-| H-03 | Öğrencilerin segmentleri zaman damgasına göre tek bir transkriptte birleştirilmelidir. | Bölüm 8.7 |
+| TRN-03 | Transkript zaman damgalı olmalıdır (konuşmacı bilgisi yoktur). | ADR-022 |
+| H-03 | Transkript gürültüden temizlenip zamana göre sıralanmalıdır. | Bölüm 8.9 |
+| MTG-01 | Öğretmen her gruba bir toplantı zamanı atayabilmeli; zaman grubun öğrencilerine ve oturum ekranında gösterilmelidir. | ADR-020 |
+| POST-04 | Öğretmen toplantı sonrası testini bir kez hazırlar; her grup için kopyası grubun toplantısından 40 dk sonra otomatik açılır. | ADR-021 |
 
 ### 5.9 Yapay Zeka Değerlendirmesi (Claude)
 | ID | Gereksinim | Not |
 |---|---|---|
 | AI-01 | Transkript; konu, öğretmenin tanımladığı ana kavramlar ve materyal özeti ile birlikte LLM'e gönderilmelidir. | |
-| AI-02 | YZ her öğrenci için ayrı değerlendirme üretmelidir (bireysel). | |
-| AI-03 | Değerlendirme rubriğe göre puanlanmalıdır: kavram doğruluğu, kapsam, açıklık, katılım. | Bölüm 10 |
+| AI-02 | YZ toplantıyı **grup olarak** değerlendirmelidir; tek bir grup puanı üretilir. | ADR-022 |
+| AI-03 | Değerlendirme rubriğe göre puanlanmalıdır: kavram doğruluğu, kapsam, açıklık, işbirliği. | Bölüm 10 |
 | AI-04 | YZ kavram yanılgılarını tespit etmeli ve her biri için transkriptteki ilgili cümleyi (alıntı + zaman damgası) göstermelidir. | Alıntı kodda doğrulanır |
 | AI-05 | YZ eksik anlatılan / hiç değinilmeyen ana kavramları listelemelidir. | |
 | AI-06 | Her tespit için doğru açıklamanın kısa bir özeti verilmelidir. | |
@@ -258,7 +258,7 @@ ID'ler tam gereksinim dokümanıyla aynıdır (Ek A). `H-` ile başlayanlar hack
 ### 5.10 Puan Tablosu
 | ID | Gereksinim | Not |
 |---|---|---|
-| PTS-01 | Öğrenci puanı onaylanmış YZ oturum puanından (ve varsa son test puanından) oluşmalıdır. | MVP: oturum puanı |
+| PTS-01 | Öğrenci puanı onaylanmış toplantı (grup) puanları + toplantı sonrası test puanlarından (yüzde) oluşmalıdır. | ADR-023 |
 | PTS-03 | Sıralama testi puanı puan tablosuna dahil edilmemelidir. | |
 | PTS-05 | Puan tablosu yalnızca aynı sınıfın üyelerine görünür olmalıdır. | |
 
@@ -563,7 +563,9 @@ Girdi: `[{studentId, score, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik
 - **Testler:** 27 öğrenci + k=4 → 6 grup, tek kişilik grup yok, toplam 27; 5 öğrenci + k=4 → 1 grup 5 kişi; her grupta high+low (mümkünse); aynı seed → aynı sonuç; farklı seed → (genelde) farklı sonuç; balanceDelta makul (rastgele dağıtımdan küçük).
 - Öğretmen "Yeniden Karıştır" → yeni seed ile tekrar çalıştır, `draft` olarak kaydet. "Onayla ve Yayınla" → `published`, aynı konudaki önceki published run'lar `archived`.
 
-### 8.8 Dosya adı → öğrenci eşleştirme (H-02) — `matchRecordingToStudent(filename, students)`
+### 8.8 (Kaldırıldı — ADR-022) Dosya adı → öğrenci eşleştirme
+> Toplantı başına tek kayıt yüklendiği için eşleştirme yok. Aşağıdaki metin tarihçe için duruyor.
+
 - Zoom'un katılımcı başına ses dosyalarının adı **katılımcı adıyla başlar** (ör. `audioAhmetYilmaz11234567890.m4a` benzeri; kesin formatı gerçek kayıtla doğrulayacağız — Bölüm 17). Bu yüzden eşleştirici **esnek** olmalı:
   1. Uzantıyı at; baştaki `audio` önekini (büyük/küçük harf duyarsız) at; rakam dizilerini at; `_ - .` ve boşlukları ayırıcı say.
   2. Türkçe karakter normalizasyonu: `ç→c, ğ→g, ı→i, İ→i, ö→o, ş→s, ü→u`, küçük harf, aksan temizleme.
@@ -574,7 +576,9 @@ Girdi: `[{studentId, score, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik
 - Öğretmen her dosya için açılır menüden öğrenciyi değiştirebilir veya "Yoksay" diyebilir (öğretmenin kendi sesi gibi).
 - **Testler:** Türkçe karakterli isimler, camelCase, boşluklu, rakamlı, `audio` önekli, eşleşmeyen dosya, iki benzer isim (Ahmet Yılmaz / Ahmet Yıldız).
 
-### 8.9 Transkript birleştirme (H-03, TRN-03, TRN-04) — `mergeSegments(perRecording)`
+### 8.9 Toplantı transkripti (ADR-022) — `cleanMeetingSegments`, `formatMeetingTranscriptForLLM`
+- Tek kaydın segmentleri: halüsinasyon/gürültü filtresi, boşluk normalizasyonu, `start`'a göre sıralama. LLM formatı: `[mm:ss] metin` (adlar maskeli). Aşağıdaki çok kayıtlı birleştirme metni tarihçedir.
+
 - Girdi: her kayıt için `{studentId, offsetSeconds, segments:[{start,end,text}]}`.
 - Her segmente `offsetSeconds` ekle (mutlak zaman). Zoom'un ayrı ses dosyaları toplantı kaydıyla aynı anda başladığı için **varsayılan offset 0**; öğretmen gerekirse dosya bazında offset girebilir (gelişmiş ayar, gizli/katlanır alan).
 - Boş/sadece noktalama segmentleri at. Whisper'ın sessizlikte ürettiği bilinen halüsinasyon kalıplarını filtrele (ör. "Altyazı M.K.", "İzlediğiniz için teşekkürler", "Abone olmayı unutmayın" — liste `HALLUCINATION_PATTERNS` sabitinde, genişletilebilir).
@@ -592,6 +596,7 @@ Girdi: `[{studentId, score, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik
 - `total = round(Σ score_i/10 * weight_i * 100)` → 0–100. **LLM toplam puan hesaplamaz; kod hesaplar.**
 
 ### 8.12 Değerlendirilemez durumlar (AI-12'nin MVP hali)
+- **ADR-022:** Toplantı transkripti 80 kelimeden azsa (`MIN_MEETING_WORDS`) değerlendirme yapılmaz. Aşağıdaki öğrenci başına eşik metni tarihçedir.
 - Öğrencinin toplam konuşması `< 30 sn` veya `< 40 kelime` ise LLM'e o öğrenci için puan istenmez; `status='not_evaluable'`, `summary="Değerlendirme için yeterli konuşma yok."`. Eşikler `EVALUATION_THRESHOLDS` sabitinde.
 
 ### 8.13 Alıntı doğrulama (AI-04 güvencesi) — `verifyQuotes(evaluation, segmentsByStudent)`
@@ -600,6 +605,7 @@ Girdi: `[{studentId, score, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik
 - `timestamp_sec` en iyi eşleşen segmentin `start_sec`'i ile düzeltilir.
 
 ### 8.14 Onay ve puan tablosu (AI-08, PTS-01)
+- **ADR-022/023 güncellemesi:** Toplantı başına tek değerlendirme (`group_evaluations`); onay grubun her üyesine aynı `score_entries` satırını yazar, onay kaldırılınca hepsi silinir. Toplantı sonrası test puanı (yüzde) teslimde otomatik yazılır. Aşağıdaki öğrenci başına onay metni tarihçedir.
 - Öğretmen bir öğrencinin değerlendirmesini düzenleyebilir: 4 rubrik puanı (0–10 slider), yanılgı ekle/sil/düzenle, eksik kavram ekle/sil, özet. Düzenleme → `teacher_edited=true`, `total_score` yeniden hesaplanır.
 - "Onayla" (öğrenci bazında) veya "Tümünü Onayla" → `status='approved'`, `approved_by`, `approved_at` + `score_entries` upsert (`source_type='session'`, `points=total_score`). `not_evaluable` olanlar puan almaz.
 - Tüm değerlendirmeler onaylanınca `sessions.status='approved'`.

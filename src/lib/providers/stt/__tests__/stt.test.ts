@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { FasterWhisperSttProvider } from "../fasterWhisper";
-import { MockSttProvider, STT_FIXTURES } from "../mock";
+import { MockSttProvider, STT_MEETING_FIXTURE } from "../mock";
 import { OpenAiSttProvider } from "../openai";
 
 const noSleep = async () => {};
@@ -84,13 +84,9 @@ describe("FasterWhisperSttProvider", () => {
 });
 
 describe("MockSttProvider", () => {
-  it("returns fixtures by index", async () => {
-    const r = await new MockSttProvider().transcribe({
-      audio: new ArrayBuffer(0),
-      filename: "x",
-      language: "tr",
-      mockIndex: 1,
-    });
-    expect(r.segments[0].text).toBe(STT_FIXTURES[1].segments[0].text);
+  it("returns the demo meeting transcript", async () => {
+    const r = await new MockSttProvider().transcribe();
+    expect(r.segments).toHaveLength(STT_MEETING_FIXTURE.segments.length);
+    expect(r.segments[0].text).toBe(STT_MEETING_FIXTURE.segments[0].text);
   });
 });

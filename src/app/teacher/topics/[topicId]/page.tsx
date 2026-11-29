@@ -73,10 +73,13 @@ export default async function TopicPage({
             status: a.status,
             durationMinutes: a.duration_minutes,
             type: a.type,
+            opensAt: a.status === "published" ? a.scheduled_start_at : null,
           }))}
         />
       )}
-      {tab === "groups" && <GroupsTab teacherId={me.id} topicId={topicId} />}
+      {tab === "groups" && (
+        <GroupsTab teacherId={me.id} topicId={topicId} topicTitle={topic.title} />
+      )}
       {tab === "sessions" && <SessionsTab teacherId={me.id} topicId={topicId} />}
       {tab === "assessments" && assessments.length > 0 && (
         <p className="mt-4 text-xs text-muted">{t.monitor.lockdownNote}</p>

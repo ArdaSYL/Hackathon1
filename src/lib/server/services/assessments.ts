@@ -2,26 +2,57 @@ import "server-only";
 import type { z } from "zod";
 import { ApiError } from "@/lib/api/errors";
 import { validateAssessmentComposition } from "@/lib/domain/composition";
+import { isDueToStart, scheduledLiveWindow } from "@/lib/domain/meetings";
 import { t } from "@/lib/i18n/tr";
 import type { assessmentCreateSchema } from "@/lib/schemas/forms";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AssessmentQuestionRow, AssessmentRow, QuestionRow } from "@/types/db";
-import { check, row, rows } from "../db";
+import { check, maybeRow, row, rows } from "../db";
 import { getOwnedAssessment, getOwnedTopic } from "../ownership";
 
 const db = () => createAdminClient();
+
+/**
+ * ADR-021 — scheduled tests open lazily: whenever a list or a test is read, every published
+ * test whose scheduled time has passed becomes live (no cron needed). The conditional update
+ * makes concurrent readers safe.
+ */
+export async function activateDueAssessments(list: AssessmentRow[]): Promise<AssessmentRow[]> {
+  const now = Date.now();
+  return Promise.all(
+    list.map(async (a) => {
+      if (!isDueToStart(a, now) || !a.scheduled_start_at) return a;
+      const window = scheduledLiveWindow(a.scheduled_start_at, a.duration_minutes);
+      const updated = maybeRow<AssessmentRow>(
+        await db()
+          .from("assessments")
+          .update({ status: "live", ...window })
+          .eq("id", a.id)
+          .eq("status", "published")
+          .select("*")
+          .maybeSingle(),
+      );
+      return (
+        updated ??
+        row<AssessmentRow>(await db().from("assessments").select("*").eq("id", a.id).single())
+      );
+    }),
+  );
+}
 
 export async function listTopicAssessments(
   teacherId: string,
   topicId: string,
 ): Promise<AssessmentRow[]> {
   await getOwnedTopic(db(), teacherId, topicId);
-  return rows<AssessmentRow>(
-    await db()
-      .from("assessments")
-      .select("*")
-      .eq("topic_id", topicId)
-      .order("created_at", { ascending: false }),
+  return activateDueAssessments(
+    rows<AssessmentRow>(
+      await db()
+        .from("assessments")
+        .select("*")
+        .eq("topic_id", topicId)
+        .order("created_at", { ascending: false }),
+    ),
   );
 }
 

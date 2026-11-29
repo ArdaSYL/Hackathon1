@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
-  MatchTable,
   ProcessList,
   SessionStepper,
   UploadDropzone,
@@ -16,19 +15,16 @@ import { Button, buttonClasses, Card } from "@/components/ui";
 import { useToast } from "@/components/ui/Toast";
 import { apiFetch } from "@/lib/api/client";
 import { validateAudioFile } from "@/lib/domain/audioFiles";
-import { findMatchConflicts } from "@/lib/domain/filenameMatch";
 import { t } from "@/lib/i18n/tr";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import type { RecordingRow, SessionRow } from "@/types/db";
 
 interface Detail {
   session: SessionRow;
-  members: Array<{ id: string; fullName: string }>;
-  recordings: Array<RecordingRow & { conflict: boolean }>;
+  recording: RecordingRow | null;
 }
 
-const CONCURRENCY = 2;
-
+/** ADR-022 — one recording per meeting: upload → transcribe → evaluate the whole group. */
 export function SessionContainer({
   initial,
   mockStt,
@@ -44,12 +40,11 @@ export function SessionContainer({
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [phase, setPhase] = useState<"transcribing" | "evaluating" | "ready" | "failed">(
     "transcribing",
   );
-  const [statusById, setStatusById] = useState<
-    Record<string, { status: ProcessItem["status"]; error?: string | null }>
-  >({});
+  const [recError, setRecError] = useState<string | null>(null);
   const sessionId = detail.session.id;
 
   const reload = useCallback(async () => {
@@ -59,35 +54,27 @@ export function SessionContainer({
   }, [sessionId]);
 
   const s = detail.session.status;
-  const step: SessionStep =
-    processing || ["transcribing", "transcribed", "evaluating", "evaluated", "approved"].includes(s)
-      ? "process"
-      : detail.recordings.length
-        ? "match"
-        : "upload";
+  const step: SessionStep = detail.recording && !replacing ? "process" : "upload";
 
   // ------------------------------------------------------------------ upload
   const onFiles = async (files: File[]) => {
-    const valid: File[] = [];
-    const items: UploadItem[] = [];
-    for (const f of files) {
-      const problem = validateAudioFile(f, maxAudioMb);
-      if (problem)
-        items.push({
+    const f = files[0];
+    if (!f) return;
+    const problem = validateAudioFile(f, maxAudioMb);
+    if (problem) {
+      setUploads([
+        {
           name: f.name,
           status: "error",
           error:
             problem === "too_large"
               ? t.sessions.fileTooLarge(maxAudioMb)
               : t.sessions.unsupportedType,
-        });
-      else {
-        valid.push(f);
-        items.push({ name: f.name, status: "uploading" });
-      }
+        },
+      ]);
+      return;
     }
-    setUploads(items);
-    if (!valid.length) return;
+    setUploads([{ name: f.name, status: "uploading" }]);
     const sb = getBrowserSupabase();
     if (!sb) {
       toast(t.auth.notConfigured, "error");
@@ -95,33 +82,28 @@ export function SessionContainer({
     }
     setBusy(true);
     try {
-      const { uploads: urls } = await apiFetch<{
-        uploads: Array<{ filename: string; path: string; token: string }>;
+      const { upload } = await apiFetch<{
+        upload: { filename: string; path: string; token: string };
       }>(`/api/sessions/${sessionId}/upload-urls`, {
-        body: { files: valid.map((f) => ({ filename: f.name, size: f.size })) },
+        body: { file: { filename: f.name, size: f.size } },
       });
-      const registered: Array<{ originalFilename: string; storagePath: string }> = [];
-      for (const [i, f] of valid.entries()) {
-        const u = urls[i];
-        const { error } = await sb.storage
-          .from("recordings")
-          .uploadToSignedUrl(u.path, u.token, f, { contentType: f.type || "audio/mp4" });
-        setUploads((cur) =>
-          cur.map((x) =>
-            x.name === f.name
-              ? {
-                  ...x,
-                  status: error ? "error" : "done",
-                  error: error ? t.sessions.uploadFailed : undefined,
-                }
-              : x,
-          ),
-        );
-        if (!error) registered.push({ originalFilename: f.name, storagePath: u.path });
+      const { error } = await sb.storage
+        .from("recordings")
+        .uploadToSignedUrl(upload.path, upload.token, f, { contentType: f.type || "audio/mp4" });
+      setUploads([
+        {
+          name: f.name,
+          status: error ? "error" : "done",
+          error: error ? t.sessions.uploadFailed : undefined,
+        },
+      ]);
+      if (!error) {
+        await apiFetch(`/api/sessions/${sessionId}/recordings`, {
+          body: { originalFilename: f.name, storagePath: upload.path },
+        });
+        await reload();
+        setReplacing(false);
       }
-      if (registered.length)
-        await apiFetch(`/api/sessions/${sessionId}/recordings`, { body: { files: registered } });
-      await reload();
     } catch (e) {
       toast(e instanceof Error ? e.message : t.sessions.uploadFailed, "error");
     } finally {
@@ -129,116 +111,71 @@ export function SessionContainer({
     }
   };
 
-  // ------------------------------------------------------------------ match
-  const matchRows = useMemo(() => {
-    const conflicts = findMatchConflicts(
-      detail.recordings.map((r) => ({ key: r.id, studentId: r.student_id, ignored: r.ignored })),
-    );
-    return detail.recordings.map((r) => ({
-      id: r.id,
-      filename: r.original_filename,
-      studentId: r.student_id,
-      confidence: r.match_confidence === null ? null : Number(r.match_confidence),
-      ignored: r.ignored,
-      conflict: conflicts.has(r.id),
-      offsetSeconds: Number(r.offset_seconds),
-    }));
-  }, [detail.recordings]);
-  const canConfirm =
-    matchRows.some((r) => !r.ignored) &&
-    matchRows.every((r) => r.ignored || (r.studentId && !r.conflict));
-
-  const patchRecording = async (
-    id: string,
-    patch: { studentId?: string | null; ignored?: boolean; offsetSeconds?: number },
-  ) => {
-    setDetail((d) => ({
-      ...d,
-      recordings: d.recordings.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              ...(patch.studentId !== undefined && { student_id: patch.studentId }),
-              ...(patch.ignored !== undefined && { ignored: patch.ignored }),
-              ...(patch.offsetSeconds !== undefined && { offset_seconds: patch.offsetSeconds }),
-            }
-          : r,
-      ),
-    }));
+  const loadDemo = async () => {
+    setBusy(true);
     try {
-      await apiFetch(`/api/recordings/${id}`, { method: "PATCH", body: patch });
+      await apiFetch(`/api/sessions/${sessionId}/demo-recordings`, { method: "POST" });
+      await reload();
+      setReplacing(false);
     } catch (e) {
       toast(e instanceof Error ? e.message : t.common.genericError, "error");
-      await reload();
+    } finally {
+      setBusy(false);
     }
   };
 
-  // ------------------------------------------------------------------ process (client orchestration, SPEC §3.2)
-  const transcribeOne = async (id: string) => {
-    setStatusById((m) => ({ ...m, [id]: { status: "transcribing" } }));
-    try {
-      await apiFetch(`/api/recordings/${id}/transcribe`, { method: "POST" });
-      setStatusById((m) => ({ ...m, [id]: { status: "done" } }));
-      return true;
-    } catch (e) {
-      setStatusById((m) => ({
-        ...m,
-        [id]: { status: "error", error: e instanceof Error ? e.message : null },
-      }));
-      return false;
-    }
-  };
-
+  // ------------------------------------------------------------------ process
   const evaluate = async () => {
     setPhase("evaluating");
     try {
       await apiFetch(`/api/sessions/${sessionId}/evaluate`, { method: "POST" });
       setPhase("ready");
+      setDetail((d) => ({ ...d, session: { ...d.session, status: "evaluated" } }));
       router.push(`/teacher/sessions/${sessionId}/evaluation`);
     } catch (e) {
       setPhase("failed");
       toast(e instanceof Error ? e.message : t.evaluation.failed, "error");
+      await reload();
     }
   };
 
-  const processAll = async (only?: string[]) => {
+  const process = async () => {
+    if (!detail.recording) return;
     setProcessing(true);
-    setPhase("transcribing");
-    const d = await reload();
-    const queue = d.recordings
-      .filter((r) => !r.ignored && r.status !== "transcribed" && (!only || only.includes(r.id)))
-      .map((r) => r.id);
-    let ok = true;
-    const workers = Array.from({ length: CONCURRENCY }, async () => {
-      while (queue.length) {
-        const id = queue.shift()!;
-        if (!(await transcribeOne(id))) ok = false;
+    setRecError(null);
+    try {
+      if (detail.recording.status !== "transcribed") {
+        setPhase("transcribing");
+        try {
+          await apiFetch(`/api/recordings/${detail.recording.id}/transcribe`, {
+            method: "POST",
+          });
+        } catch (e) {
+          setPhase("failed");
+          setRecError(e instanceof Error ? e.message : null);
+          await reload();
+          return;
+        }
       }
-    });
-    await Promise.all(workers);
-    const after = await reload();
-    if (ok && after.session.status === "transcribed") await evaluate();
-    else if (!ok) setPhase("failed");
+      await reload();
+      await evaluate();
+    } finally {
+      setProcessing(false);
+    }
   };
 
-  const memberName = (id: string | null) =>
-    detail.members.find((m) => m.id === id)?.fullName ?? "?";
-  const processItems: ProcessItem[] = detail.recordings
-    .filter((r) => !r.ignored)
-    .map((r) => ({
-      id: r.id,
-      label: `${memberName(r.student_id)} — ${r.original_filename}`,
-      status:
-        statusById[r.id]?.status ??
-        (r.status === "transcribed"
-          ? "done"
-          : r.status === "failed"
-            ? "error"
-            : r.status === "transcribing"
-              ? "transcribing"
-              : "pending"),
-      error: statusById[r.id]?.error ?? r.error,
-    }));
+  const rec = detail.recording;
+  const recStatus: ProcessItem["status"] =
+    processing && phase === "transcribing"
+      ? "transcribing"
+      : rec?.status === "transcribed"
+        ? "done"
+        : rec?.status === "failed" || recError
+          ? "error"
+          : rec?.status === "transcribing"
+            ? "transcribing"
+            : "pending";
+  const evaluated = ["evaluated", "approved"].includes(s);
 
   return (
     <>
@@ -249,63 +186,55 @@ export function SessionContainer({
           items={uploads}
           disabled={busy}
           extra={
-            mockStt && (
-              <Button
-                variant="secondary"
-                className="self-start"
-                loading={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await apiFetch(`/api/sessions/${sessionId}/demo-recordings`, {
-                      method: "POST",
-                    });
-                    await reload();
-                  } catch (e) {
-                    toast(e instanceof Error ? e.message : t.common.genericError, "error");
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {t.sessions.useDemoRecordings}
-              </Button>
-            )
+            <div className="flex flex-wrap gap-2">
+              {mockStt && (
+                <Button variant="secondary" loading={busy} onClick={() => void loadDemo()}>
+                  {t.sessions.useDemoRecording}
+                </Button>
+              )}
+              {replacing && (
+                <Button variant="ghost" onClick={() => setReplacing(false)}>
+                  {t.common.cancel}
+                </Button>
+              )}
+            </div>
           }
         />
       )}
-      {step === "match" && (
-        <Card>
-          <MatchTable
-            rows={matchRows}
-            members={detail.members}
-            onChange={patchRecording}
-            onConfirm={() => void processAll()}
-            confirmDisabled={!canConfirm}
-            pending={processing}
-          />
-        </Card>
-      )}
-      {step === "process" && (
+      {step === "process" && rec && (
         <Card className="flex flex-col gap-4">
           <ProcessList
-            items={processItems}
-            phase={["evaluated", "approved"].includes(s) && !processing ? "ready" : phase}
-            onRetry={(id) => void processAll([id])}
+            items={[
+              {
+                id: rec.id,
+                label: `${t.sessions.recording} — ${rec.original_filename}`,
+                status: recStatus,
+                error: recError ?? rec.error,
+              },
+            ]}
+            phase={evaluated && !processing ? "ready" : phase}
+            onRetry={() => void process()}
           />
-          {!processing && s === "transcribed" && (
-            <Button onClick={() => void evaluate()} className="self-start">
-              {t.evaluation.reevaluate}
-            </Button>
-          )}
-          {["evaluated", "approved"].includes(s) && (
-            <Link
-              href={`/teacher/sessions/${sessionId}/evaluation`}
-              className={buttonClasses("primary") + " self-start"}
-            >
-              {t.sessions.goToEvaluation} →
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {!evaluated && !processing && (
+              <Button onClick={() => void process()}>
+                {rec.status === "transcribed" ? t.evaluation.reevaluate : t.sessions.process}
+              </Button>
+            )}
+            {evaluated && (
+              <Link
+                href={`/teacher/sessions/${sessionId}/evaluation`}
+                className={buttonClasses("primary")}
+              >
+                {t.sessions.goToEvaluation} →
+              </Link>
+            )}
+            {s !== "approved" && !processing && (
+              <Button variant="secondary" onClick={() => setReplacing(true)}>
+                {t.sessions.replaceRecording}
+              </Button>
+            )}
+          </div>
         </Card>
       )}
     </>

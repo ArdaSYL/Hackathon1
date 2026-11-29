@@ -13,21 +13,34 @@ export interface PlacementDraft {
   questionIds: string[];
 }
 
-/** Question picker (any length, ADR-019) + live validation + title/duration + publish (SPEC §12.2/4). */
+/**
+ * Question picker (any length, ADR-019) + live validation + title/duration + publish
+ * (SPEC §12.2/4). Used for the placement test and, with another heading, the post-meeting test.
+ */
 export function PlacementBuilder({
   questions,
   defaultTitle,
   onCreate,
   pending,
+  heading = t.assessments.createPlacement,
+  hint,
+  publishLabel = t.assessments.publish,
+  allowDraft = true,
+  defaultDuration = 40,
 }: {
   questions: QuestionItem[];
   defaultTitle: string;
   onCreate: (d: PlacementDraft, publish: boolean) => void;
   pending?: boolean;
+  heading?: string;
+  hint?: string;
+  publishLabel?: string;
+  allowDraft?: boolean;
+  defaultDuration?: number;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [title, setTitle] = useState(defaultTitle);
-  const [duration, setDuration] = useState(40);
+  const [duration, setDuration] = useState(defaultDuration);
   const picked = useMemo(
     () => questions.filter((q) => selected.includes(q.id)),
     [questions, selected],
@@ -43,7 +56,10 @@ export function PlacementBuilder({
 
   return (
     <Card className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{t.assessments.createPlacement}</h2>
+      <div>
+        <h2 className="text-lg font-semibold">{heading}</h2>
+        {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="secondary"
@@ -108,16 +124,18 @@ export function PlacementBuilder({
       </div>
       <div className="flex gap-2">
         <Button disabled={!validation.ok} loading={pending} onClick={() => onCreate(draft, true)}>
-          {t.assessments.publish}
+          {publishLabel}
         </Button>
-        <Button
-          variant="secondary"
-          disabled={!selected.length}
-          loading={pending}
-          onClick={() => onCreate(draft, false)}
-        >
-          {t.grouping.saveDraft}
-        </Button>
+        {allowDraft && (
+          <Button
+            variant="secondary"
+            disabled={!selected.length}
+            loading={pending}
+            onClick={() => onCreate(draft, false)}
+          >
+            {t.grouping.saveDraft}
+          </Button>
+        )}
       </div>
     </Card>
   );

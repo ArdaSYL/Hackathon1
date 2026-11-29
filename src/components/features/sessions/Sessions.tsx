@@ -1,27 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  cn,
-  ProgressBar,
-  Table,
-  TBody,
-  TD,
-  TH,
-  THead,
-  TR,
-  type BadgeTone,
-} from "@/components/ui";
+import { Badge, Button, Card, cn, ProgressBar, type BadgeTone } from "@/components/ui";
 import { ALLOWED_AUDIO_EXTENSIONS } from "@/lib/domain/audioFiles";
 import { t } from "@/lib/i18n/tr";
 
-export type SessionStep = "upload" | "match" | "process";
+export type SessionStep = "upload" | "process";
 
 export function SessionStepper({ active }: { active: SessionStep }) {
-  const steps: SessionStep[] = ["upload", "match", "process"];
+  const steps: SessionStep[] = ["upload", "process"];
   return (
     <ol className="mb-6 flex gap-2">
       {steps.map((s, i) => (
@@ -75,7 +62,7 @@ export function UploadDropzone({
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          if (!disabled) onFiles([...e.dataTransfer.files]);
+          if (!disabled) onFiles([...e.dataTransfer.files].slice(0, 1));
         }}
         className={cn(
           "flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed p-6 text-center",
@@ -87,11 +74,10 @@ export function UploadDropzone({
         <input
           ref={input}
           type="file"
-          multiple
           hidden
           accept={ALLOWED_AUDIO_EXTENSIONS.map((e) => `.${e}`).join(",")}
           onChange={(e) => {
-            onFiles([...(e.target.files ?? [])]);
+            onFiles([...(e.target.files ?? [])].slice(0, 1));
             e.target.value = "";
           }}
         />
@@ -117,123 +103,6 @@ export function UploadDropzone({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export interface MatchRow {
-  id: string;
-  filename: string;
-  studentId: string | null;
-  confidence: number | null;
-  ignored: boolean;
-  conflict: boolean;
-  offsetSeconds: number;
-}
-
-export function MatchTable({
-  rows,
-  members,
-  onChange,
-  onConfirm,
-  confirmDisabled,
-  pending,
-}: {
-  rows: MatchRow[];
-  members: Array<{ id: string; fullName: string }>;
-  onChange: (
-    id: string,
-    patch: { studentId?: string | null; ignored?: boolean; offsetSeconds?: number },
-  ) => void;
-  onConfirm: () => void;
-  confirmDisabled: boolean;
-  pending?: boolean;
-}) {
-  const [advanced, setAdvanced] = useState(false);
-  return (
-    <div className="flex flex-col gap-4">
-      <Table>
-        <THead>
-          <tr>
-            <TH>{t.sessions.file}</TH>
-            <TH>{t.sessions.matchedStudent}</TH>
-            <TH>{t.sessions.ignore}</TH>
-            {advanced && <TH>{t.sessions.offset}</TH>}
-          </tr>
-        </THead>
-        <TBody>
-          {rows.map((r) => (
-            <TR key={r.id} className={r.ignored ? "opacity-50" : undefined}>
-              <TD className="max-w-64 break-all">
-                {r.filename}
-                {r.conflict && !r.ignored && (
-                  <p className="mt-1 text-xs text-danger">{t.sessions.conflict}</p>
-                )}
-              </TD>
-              <TD>
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label={`${t.sessions.matchedStudent}: ${r.filename}`}
-                    className="h-9 rounded-control border border-border bg-surface px-2 text-sm"
-                    value={r.studentId ?? ""}
-                    disabled={r.ignored}
-                    onChange={(e) => onChange(r.id, { studentId: e.target.value || null })}
-                  >
-                    <option value="">{t.sessions.unmatched}</option>
-                    {members.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.fullName}
-                      </option>
-                    ))}
-                  </select>
-                  {r.confidence !== null && r.studentId && (
-                    <span className="tabular text-xs text-muted">
-                      {t.sessions.confidence(Math.round(r.confidence * 100))}
-                    </span>
-                  )}
-                </div>
-              </TD>
-              <TD>
-                <input
-                  type="checkbox"
-                  className="accent-primary"
-                  aria-label={`${t.sessions.ignore}: ${r.filename}`}
-                  checked={r.ignored}
-                  onChange={(e) => onChange(r.id, { ignored: e.target.checked })}
-                />
-              </TD>
-              {advanced && (
-                <TD>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="h-9 w-24 rounded-control border border-border px-2 text-sm"
-                    defaultValue={r.offsetSeconds}
-                    aria-label={`${t.sessions.offset}: ${r.filename}`}
-                    onBlur={(e) => onChange(r.id, { offsetSeconds: Number(e.target.value) || 0 })}
-                  />
-                </TD>
-              )}
-            </TR>
-          ))}
-        </TBody>
-      </Table>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={onConfirm} disabled={confirmDisabled} loading={pending}>
-          {t.sessions.confirmAndProcess}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setAdvanced((a) => !a)}
-          aria-expanded={advanced}
-        >
-          {t.sessions.advanced}
-        </Button>
-        {confirmDisabled && (
-          <span className="text-sm text-muted">{t.sessions.unmatchedRemain}</span>
-        )}
-      </div>
     </div>
   );
 }

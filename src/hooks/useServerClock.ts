@@ -24,19 +24,19 @@ export function useServerClock(initialServerNow?: string) {
   return offset;
 }
 
-/** Remaining ms until `endsAt` on the server clock, ticking every 500 ms. */
+/**
+ * Remaining ms until `endsAt` on the server clock, re-rendering every 500 ms.
+ * Derived from `endsAt` on every render (not kept in state), so it is never a stale 0 when
+ * `endsAt` first arrives — a stale 0 used to auto-submit an exam right after a page reload.
+ */
 export function useCountdown(endsAt: string | null, offset: number) {
-  const calc = () => (endsAt ? Math.max(0, new Date(endsAt).getTime() - (Date.now() + offset)) : 0);
-  const [left, setLeft] = useState(calc);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!endsAt) return;
-    const id = setInterval(
-      () => setLeft(Math.max(0, new Date(endsAt).getTime() - (Date.now() + offset))),
-      500,
-    );
+    const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
-  }, [endsAt, offset]);
-  return endsAt ? left : 0;
+  }, [endsAt]);
+  return endsAt ? Math.max(0, new Date(endsAt).getTime() - (now + offset)) : 0;
 }
 
 export function formatCountdown(ms: number) {

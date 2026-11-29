@@ -17,7 +17,8 @@ export default async function EvaluationPage({
       {t.common.back}
     </Link>
   );
-  if (!detail.evaluations.length) return <EmptyState title={t.evaluation.notReady} action={back} />;
+  const evaluation = detail.evaluation;
+  if (!evaluation) return <EmptyState title={t.evaluation.notReady} action={back} />;
   return (
     <>
       <PageHeader
@@ -25,7 +26,7 @@ export default async function EvaluationPage({
         description={detail.topic.title}
         actions={back}
       />
-      <EvaluationContainer detail={detail} />
+      <EvaluationContainer detail={{ ...detail, evaluation }} />
     </>
   );
 }

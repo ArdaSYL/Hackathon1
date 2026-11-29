@@ -10,13 +10,13 @@ function Centered({ children }: { children: ReactNode }) {
   );
 }
 
-export function ExamWaiting({ title }: { title: string }) {
+export function ExamWaiting({ title, opensAt }: { title: string; opensAt?: string | null }) {
   return (
     <Centered>
       <Card className="max-w-md text-center">
         <h1 className="text-xl font-semibold">{title}</h1>
         <p className="mt-4 animate-pulse text-muted" role="status">
-          {t.exam.waiting}
+          {opensAt ? t.myGroup.opensAt(t.common.dateTime(opensAt)) : t.exam.waiting}
         </p>
       </Card>
     </Centered>

@@ -157,6 +157,7 @@ export interface GroupWithMembers {
   id: string;
   name: string;
   avgScore: number;
+  meetingAt: string | null;
   members: Array<{ id: string; fullName: string }>;
 }
 
@@ -191,6 +192,7 @@ async function loadGroups(runId: string): Promise<GroupWithMembers[]> {
       id: g.id,
       name: g.name,
       avgScore: Number(g.avg_score),
+      meetingAt: g.meeting_at,
       members: members
         .filter((m) => m.group_id === g.id)
         .map((m) => ({ id: m.student_id, fullName: nameBy.get(m.student_id) ?? "?" }))
@@ -260,6 +262,7 @@ export async function listMyGroups(studentId: string, classIds: string[]) {
       ...toStudentGroupDTO({
         groupName: group.name,
         topicTitle: topic.title,
+        meetingAt: group.meeting_at,
         members: full?.members ?? [],
         selfId: studentId,
         materialLinks: topic.material_links,
@@ -276,6 +279,6 @@ export async function getMyGroupForTopic(studentId: string, topicId: string) {
   const mine = await listMyGroups(studentId, [topic.class_id]);
   const g = mine.find((x) => x.topicId === topicId);
   if (!g) throw new ApiError("not_found", t.myGroup.none);
-  const { groupName, topicTitle, teammates, materialLinks } = g;
-  return { groupName, topicTitle, teammates, materialLinks };
+  const { groupName, topicTitle, meetingAt, teammates, materialLinks } = g;
+  return { groupName, topicTitle, meetingAt, teammates, materialLinks };
 }

@@ -2,23 +2,25 @@
  * `npm run seed:demo-state` — demo shortcut (SPEC §15): runs `seed`, then RESETS the demo
  * topic's attempts / groupings / sessions and fills in:
  *   placement test closed with realistic answers → tiers → published grouping (groups of 4)
- *   → "Grup 1" session with mock recordings, merged transcript and a mock AI evaluation
+ *   with meeting times → one post-meeting test copy per group (Grup 1's is open now)
+ *   → "Grup 1" meeting with one mock recording, transcript and a mock group evaluation
  *   (status "evaluated", NOT approved — approve it live in the demo).
  * Uses the same pure domain code and mock providers as the app (H-07).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assembleEvaluationRecords, prepareEvaluation } from "../src/lib/domain/evaluationAssembly";
 import { buildGroups } from "../src/lib/domain/grouping";
-import { sortStudentsForMasking, unmaskText } from "../src/lib/domain/masking";
+import { assembleGroupEvaluation, prepareMeeting } from "../src/lib/domain/groupEvaluation";
+import { sortStudentsForMasking } from "../src/lib/domain/masking";
+import { postTestStartAt } from "../src/lib/domain/meetings";
 import { createRng } from "../src/lib/domain/random";
 import { scoreAttempt } from "../src/lib/domain/scoring";
 import { assignTiers } from "../src/lib/domain/tiers";
-import { computeSpeakingStats, mergeSegments } from "../src/lib/domain/transcript";
+import { cleanMeetingSegments } from "../src/lib/domain/transcript";
 import { PROMPT_VERSION } from "../src/lib/prompts/evaluation";
 import { MockEvaluationProvider } from "../src/lib/providers/llm/mock";
 import { MockSttProvider } from "../src/lib/providers/stt/mock";
 import { adminClientFromEnv, loadEnv, seed } from "./seed";
-import { DEMO_STUDENTS } from "./seed-data";
+import { DEMO_STUDENTS, POST_TEST_QUESTIONS } from "./seed-data";
 
 type Q = { id: string; difficulty: "easy" | "medium" | "hard"; correct_index: number };
 
@@ -209,12 +211,25 @@ async function main(db: SupabaseClient) {
       .single(),
     "grouping run",
   );
+  // Grup 1 met 50 minutes ago (its post-meeting test is open now); the others meet tomorrow.
+  const tomorrow = new Date(Date.now() + 24 * 3600_000);
+  tomorrow.setUTCHours(12, 0, 0, 0); // 15:00 Turkey time
+  const meetingTimes = grouping.groups.map((_, i) =>
+    i === 0
+      ? new Date(Date.now() - 50 * 60_000).toISOString()
+      : new Date(tomorrow.getTime() + (i - 1) * 3600_000).toISOString(),
+  );
   const groupIds: string[] = [];
-  for (const g of grouping.groups) {
+  for (const [gi, g] of grouping.groups.entries()) {
     const row = await q<{ id: string }>(
       db
         .from("groups")
-        .insert({ grouping_run_id: run.id, name: g.name, avg_score: g.avgScore })
+        .insert({
+          grouping_run_id: run.id,
+          name: g.name,
+          avg_score: g.avgScore,
+          meeting_at: meetingTimes[gi],
+        })
         .select("id")
         .single(),
       "group",
@@ -229,6 +244,51 @@ async function main(db: SupabaseClient) {
     groupIds.push(row.id);
   }
   console.log(`✓ published grouping: ${grouping.groups.length} groups, Δ=${grouping.balanceDelta}`);
+
+  // post-meeting test: one copy per group, opening 40 min after its meeting (ADR-021) --------
+  const postQuestions = await q<Array<{ id: string; text: string }>>(
+    db
+      .from("questions")
+      .select("id, text")
+      .eq("topic_id", topicId)
+      .in(
+        "text",
+        POST_TEST_QUESTIONS.map((x) => x.text),
+      ),
+    "post-test questions",
+  );
+  const postIds = POST_TEST_QUESTIONS.map(
+    (x) => postQuestions.find((p) => p.text === x.text)?.id,
+  ).filter((id): id is string => !!id);
+  for (const [gi, g] of grouping.groups.entries()) {
+    const a = await q<{ id: string }>(
+      db
+        .from("assessments")
+        .insert({
+          class_id: classId,
+          topic_id: topicId,
+          group_id: groupIds[gi],
+          type: "post",
+          title: `Kuvvet ve Enerji — Toplantı Sonrası Testi — ${g.name}`,
+          duration_minutes: 20,
+          status: "published",
+          scheduled_start_at: postTestStartAt(meetingTimes[gi]),
+        })
+        .select("id")
+        .single(),
+      "post test",
+    );
+    await q(
+      db
+        .from("assessment_questions")
+        .insert(postIds.map((id, i) => ({ assessment_id: a.id, question_id: id, position: i + 1 })))
+        .select("assessment_id"),
+      "post test questions",
+    );
+  }
+  console.log(
+    `✓ post-meeting test copies: ${grouping.groups.length} (${postIds.length} questions)`,
+  );
 
   // session for Grup 1 with mock recordings + evaluation -----------------------
   const g1 = grouping.groups[0];
@@ -258,127 +318,75 @@ async function main(db: SupabaseClient) {
       .single(),
     "session",
   );
-  const stt = new MockSttProvider();
-  const perRecording = [];
-  for (const [i, m] of members.entries()) {
-    const camel = m.fullName.split(/\s+/).join("");
-    const rec = await q<{ id: string }>(
-      db
-        .from("recordings")
-        .insert({
-          session_id: session.id,
-          student_id: m.id,
-          original_filename: `audio${camel}${1000 + i}.m4a`,
-          storage_path: `mock://${session.id}/${i}`,
-          status: "transcribed",
-          match_confidence: 1,
-        })
-        .select("id")
-        .single(),
-      "recording",
-    );
-    const res = await stt.transcribe({
-      audio: new ArrayBuffer(0),
-      filename: "x",
-      language: "tr",
-      mockIndex: i,
-    });
-    const merged = mergeSegments([{ studentId: m.id, offsetSeconds: 0, segments: res.segments }]);
-    await q(
-      db
-        .from("transcript_segments")
-        .insert(
-          merged.map((s) => ({
-            session_id: session.id,
-            recording_id: rec.id,
-            student_id: s.studentId,
-            start_sec: s.start,
-            end_sec: s.end,
-            text: s.text,
-          })),
-        )
-        .select("id"),
-      "segments",
-    );
-    perRecording.push({ studentId: m.id, offsetSeconds: 0, segments: res.segments });
-  }
-  const segments = mergeSegments(perRecording);
-  const stats = computeSpeakingStats(
-    segments,
-    members.map((m) => m.id),
+  // ADR-022 — one recording for the whole meeting.
+  const rec = await q<{ id: string }>(
+    db
+      .from("recordings")
+      .insert({
+        session_id: session.id,
+        original_filename: "audio_only.m4a",
+        storage_path: `mock://${session.id}/meeting`,
+        status: "transcribed",
+      })
+      .select("id")
+      .single(),
+    "recording",
   );
+  const stt = await new MockSttProvider().transcribe();
+  const segments = cleanMeetingSegments(stt.segments);
   await q(
     db
-      .from("speaking_stats")
+      .from("transcript_segments")
       .insert(
-        stats.map((s) => ({
+        segments.map((x) => ({
           session_id: session.id,
-          student_id: s.studentId,
-          speaking_seconds: s.speakingSeconds,
-          share_percent: s.sharePercent,
-          word_count: s.wordCount,
+          recording_id: rec.id,
+          student_id: null,
+          start_sec: x.start,
+          end_sec: x.end,
+          text: x.text,
         })),
       )
-      .select("session_id"),
-    "stats",
+      .select("id"),
+    "segments",
   );
-  const prepared = prepareEvaluation(members, segments, stats);
-  const { output } = await new MockEvaluationProvider().evaluate({
+  const prepared = prepareMeeting(members, segments);
+  const result = await new MockEvaluationProvider().evaluate({
     topicTitle: "Kuvvet ve Enerji",
     gradeLevel: 7,
     keyConcepts: [],
-    students: prepared.evaluable.map(({ label, speakingSeconds, sharePercent, wordCount }) => ({
-      label,
-      speakingSeconds,
-      sharePercent,
-      wordCount,
-    })),
+    memberCount: members.length,
+    durationSec: stt.durationSec,
     transcript: prepared.transcript,
   });
-  const records = assembleEvaluationRecords(prepared, output, segments);
+  const r = assembleGroupEvaluation(result.output, prepared.maskMap, segments);
   await q(
     db
-      .from("evaluations")
-      .insert(
-        records.map((r) => ({
-          session_id: session.id,
-          student_id: r.studentId,
-          status: r.status,
-          scores: r.scores,
-          score_rationale: r.scoreRationale,
-          total_score: r.totalScore,
-          misconceptions: r.misconceptions,
-          missing_concepts: r.missingConcepts,
-          strengths: r.strengths,
-          summary: r.summary,
-          model: "mock",
-          prompt_version: PROMPT_VERSION,
-          raw_output: r.raw,
-        })),
-      )
+      .from("group_evaluations")
+      .insert({
+        session_id: session.id,
+        status: "suggested",
+        scores: r.scores,
+        score_rationale: r.scoreRationale,
+        total_score: r.totalScore,
+        misconceptions: r.misconceptions,
+        missing_concepts: r.missingConcepts,
+        strengths: r.strengths,
+        summary: r.summary,
+        discussion_note: r.discussionNote,
+        model: "mock",
+        prompt_version: PROMPT_VERSION,
+        raw_output: result.raw,
+      })
       .select("id"),
-    "evaluations",
+    "group evaluation",
   );
-  const insights = {
-    common_misconceptions: output.group_level.common_misconceptions.map((x) =>
-      unmaskText(x, prepared.maskMap),
-    ),
-    uncovered_key_concepts: output.group_level.uncovered_key_concepts,
-    discussion_quality_note: unmaskText(
-      output.group_level.discussion_quality_note,
-      prepared.maskMap,
-    ),
-  };
   await q(
-    db
-      .from("sessions")
-      .update({ status: "evaluated", group_insights: insights })
-      .eq("id", session.id)
-      .select("id"),
+    db.from("sessions").update({ status: "evaluated" }).eq("id", session.id).select("id"),
     "session status",
   );
   console.log(
-    `✓ ${g1.name}: mock session evaluated (${records.length} students) — open /teacher/sessions/${session.id}/evaluation`,
+    `✓ ${g1.name}: mock meeting evaluated (group score ${r.totalScore}) — open /teacher/sessions/${session.id}/evaluation`,
   );
   console.log(`  Öğrenciler: ${DEMO_STUDENTS.length} hesap, şifre Demo1234!`);
 }

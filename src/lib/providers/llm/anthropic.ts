@@ -1,7 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { buildContextBlock, buildUserMessage, EVALUATION_RULES } from "@/lib/prompts/evaluation";
-import { submitEvaluationInputSchema, validateEvaluationOutput } from "@/lib/schemas/evaluation";
+import {
+  submitEvaluationInputSchema,
+  validateGroupEvaluationOutput,
+} from "@/lib/schemas/evaluation";
 import {
   EvaluationError,
   type EvaluationInput,
@@ -18,7 +21,7 @@ type CreateFn = (params: CreateParams) => Promise<Anthropic.Beta.Messages.BetaMe
 const submitTool: Anthropic.Beta.Messages.BetaTool = {
   name: SUBMIT_TOOL_NAME,
   description:
-    "Her öğrenci için rubrik puanlarını, kavram yanılgılarını (birebir alıntı + zaman), eksik kavramları ve grup düzeyi içgörüleri gönderir. Yanıtı vermenin tek yolu budur.",
+    "Toplantının tamamı için grup rubrik puanlarını, kavram yanılgılarını (birebir alıntı + zaman), eksik kavramları, güçlü yönleri ve özeti gönderir. Yanıtı vermenin tek yolu budur.",
   input_schema:
     submitEvaluationInputSchema as unknown as Anthropic.Beta.Messages.BetaTool.InputSchema,
   strict: true,
@@ -46,8 +49,7 @@ export class AnthropicEvaluationProvider implements EvaluationProvider {
   }
 
   async evaluate(input: EvaluationInput): Promise<EvaluationResult> {
-    if (!input.students.length) throw new EvaluationError("No evaluable students", "no_students");
-    const labels = input.students.map((s) => s.label);
+    if (!input.transcript.trim()) throw new EvaluationError("Empty transcript", "empty_transcript");
     const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
       { role: "user", content: buildUserMessage(input) },
     ];
@@ -96,7 +98,7 @@ export class AnthropicEvaluationProvider implements EvaluationProvider {
         continue;
       }
 
-      const check = validateEvaluationOutput(toolUse.input, labels);
+      const check = validateGroupEvaluationOutput(toolUse.input);
       if (check.ok) return { output: check.data, model: response.model, raw: toolUse.input };
 
       lastError = check.error;
@@ -108,7 +110,7 @@ export class AnthropicEvaluationProvider implements EvaluationProvider {
             type: "tool_result",
             tool_use_id: toolUse.id,
             is_error: true,
-            content: `Çıktı şema doğrulamasından geçmedi: ${check.error}. Lütfen düzeltip ${SUBMIT_TOOL_NAME} aracını tekrar çağır. Beklenen öğrenciler: ${labels.join(", ")}.`,
+            content: `Çıktı şema doğrulamasından geçmedi: ${check.error}. Lütfen düzeltip ${SUBMIT_TOOL_NAME} aracını tekrar çağır.`,
           },
         ],
       });

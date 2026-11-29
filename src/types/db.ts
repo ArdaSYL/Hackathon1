@@ -83,6 +83,10 @@ export interface AssessmentRow {
   status: AssessmentStatus;
   started_at: string | null;
   ends_at: string | null;
+  /** Post-meeting test copy for one group (ADR-021); null = whole class. */
+  group_id: string | null;
+  /** Opens by itself at this time (meeting time + 40 min). */
+  scheduled_start_at: string | null;
   created_at: string;
 }
 
@@ -154,6 +158,8 @@ export interface GroupRow {
   grouping_run_id: string;
   name: string;
   avg_score: number;
+  /** Scheduled meeting time (ADR-020). */
+  meeting_at: string | null;
   created_at: string;
 }
 
@@ -238,6 +244,30 @@ export interface EvaluationRow {
   missing_concepts: StoredMissingConcept[];
   strengths: string[];
   summary: string;
+  model: string;
+  prompt_version: string;
+  raw_output: unknown;
+  teacher_edited: boolean;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+}
+
+export type GroupEvaluationStatus = "suggested" | "approved";
+
+/** ADR-022 — one evaluation per meeting (session), shared by every group member. */
+export interface GroupEvaluationRow {
+  id: string;
+  session_id: string;
+  status: GroupEvaluationStatus;
+  scores: RubricScores;
+  score_rationale: string | null;
+  total_score: number;
+  misconceptions: StoredMisconception[];
+  missing_concepts: StoredMissingConcept[];
+  strengths: string[];
+  summary: string;
+  discussion_note: string | null;
   model: string;
   prompt_version: string;
   raw_output: unknown;

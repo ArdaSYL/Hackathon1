@@ -5,6 +5,8 @@ export interface LeaderboardItem {
   position: number;
   studentId: string;
   fullName: string;
+  meetingPoints: number;
+  testPoints: number;
   totalPoints: number;
   sourceCount: number;
   isMe: boolean;
@@ -36,6 +38,8 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardItem[] }) {
           <tr>
             <TH>{t.leaderboard.rank}</TH>
             <TH>{t.leaderboard.student}</TH>
+            <TH>{t.leaderboard.meetingPoints}</TH>
+            <TH>{t.leaderboard.testPoints}</TH>
             <TH>{t.leaderboard.points}</TH>
             <TH>{t.leaderboard.sources}</TH>
           </tr>
@@ -51,7 +55,9 @@ export function LeaderboardTable({ entries }: { entries: LeaderboardItem[] }) {
               <TD className="font-medium">
                 {e.fullName} {e.isMe && <span className="text-primary">{t.leaderboard.you}</span>}
               </TD>
-              <TD className="tabular">{e.totalPoints}</TD>
+              <TD className="tabular">{e.meetingPoints}</TD>
+              <TD className="tabular">{e.testPoints}</TD>
+              <TD className="tabular font-semibold">{e.totalPoints}</TD>
               <TD className="tabular">{e.sourceCount}</TD>
             </TR>
           ))}

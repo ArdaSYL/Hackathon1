@@ -60,6 +60,7 @@ describe("student DTOs never leak secrets (SPEC §7.3)", () => {
       "durationMinutes",
       "endsAt",
       "id",
+      "opensAt",
       "questionCount",
       "startedAt",
       "status",
@@ -68,6 +69,7 @@ describe("student DTOs never leak secrets (SPEC §7.3)", () => {
     const g = toStudentGroupDTO({
       groupName: "Grup 1",
       topicTitle: "Kuvvet",
+      meetingAt: "2026-12-01T10:00:00.000Z",
       selfId: "me",
       members: [
         { id: "me", fullName: "Ben", tier: "high", weightedScore: 50 } as never,
@@ -77,6 +79,7 @@ describe("student DTOs never leak secrets (SPEC §7.3)", () => {
     });
     expect(g.teammates).toEqual([{ id: "o", fullName: "Arkadaş" }]);
     expect(g.materialLinks).toHaveLength(1);
+    expect(g.meetingAt).toBe("2026-12-01T10:00:00.000Z");
     expect(findForbiddenKeys(g)).toEqual([]);
   });
 
