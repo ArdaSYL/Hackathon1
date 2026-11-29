@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { validatePlacementComposition } from "@/lib/domain/composition";
+import { validateAssessmentComposition } from "@/lib/domain/composition";
 import { matchRecordingToStudent } from "@/lib/domain/filenameMatch";
 import { DEMO_STUDENTS, POST_TEST_QUESTIONS, PLACEMENT_QUESTIONS } from "../seed-data";
 
 describe("seed data", () => {
-  it("placement questions satisfy the 10/10/10 rule", () => {
+  it("the demo placement test is publishable", () => {
     expect(
-      validatePlacementComposition(
+      validateAssessmentComposition(
         PLACEMENT_QUESTIONS.map((q, i) => ({ id: String(i), difficulty: q.difficulty })),
       ),
     ).toEqual({ ok: true });

@@ -22,6 +22,8 @@ interface Preview {
   seed: number;
   groups: Array<{ name: string; avgScore: number; members: GroupCardMember[] }>;
   balanceDelta: number;
+  /** Question count of the source test = highest possible score (ADR-019). */
+  maxScore: number;
   warnings: string[];
 }
 
@@ -49,7 +51,7 @@ export function GroupingContainer({ topicId, initial }: { topicId: string; initi
           disabled={pending}
           onChange={(n) => void preview(n, p.seed)}
         />
-        <BalanceMeter delta={p.balanceDelta} label={balanceLabel(p.balanceDelta)} />
+        <BalanceMeter delta={p.balanceDelta} label={balanceLabel(p.balanceDelta, p.maxScore)} />
         <GroupingActions
           pending={pending}
           onReshuffle={() => void preview(p.groupSize)}

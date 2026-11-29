@@ -3,7 +3,7 @@
 > Her oturumun başında SPEC.md → PROGRESS.md → DECISIONS.md okunur. Sonraki adım = aşağıdaki ilk `[ ]`.
 
 ## Durum özeti
-- **Son güncelleme:** 2026-11-28
+- **Son güncelleme:** 2026-11-29
 - **Tamamlanan fazlar:** Faz 0–10
 - **Sıradaki adım:** Geliştirici: `docs/SETUP.md` adımları (Supabase + seed) ve gerçek cihazda demo provası. Kod tarafında: Faz 11 (zaman kalırsa) veya Stitch entegrasyonu.
 
@@ -88,6 +88,7 @@
 - Teste girmeyen öğrenciye gruplamada medyan puan veriliyor (ADR-008) — öğretmen farklı politika isterse (MTC-09) sonra eklenebilir.
 
 ## Oturum günlüğü
+- **2026-11-29:** ADR-019: sıralama testinde 10/10/10 = 30 soru kuralı kaldırıldı (öğretmen uzunluğu belirler, en az 1 soru); zorluk ağırlıkları kaldırıldı (puan = doğru sayısı). Dilim, gruplama ve denge etiketi buna göre güncellendi; şema değişmedi.
 - **2026-11-28:** Faz 0 tamamlandı (Next.js 16.4 iskeleti, token'lar, UI bileşenleri, docs).
 - **2026-11-28:** Faz 10 tamamlandı (puan tablosu, dashboard, /setup ekranı, sızıntı/statik güvenlik testleri, seed:demo-state, README, demo script'i).
 - **2026-11-28:** Faz 9 tamamlandı (değerlendirme orkestrasyonu, maskeleme + alıntı doğrulama, inceleme ekranı, düzenleme, onay/onay kaldırma, tümünü onayla, score_entries).

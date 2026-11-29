@@ -5,7 +5,7 @@ import {
   toStudentAttemptDTO,
   toStudentQuestionDTO,
 } from "@/lib/dto/student";
-import { scoreAttempt } from "@/lib/domain/scoring";
+import { percentOf, scoreAttempt } from "@/lib/domain/scoring";
 import { summarizeScores } from "@/lib/domain/stats";
 import { assignTiers } from "@/lib/domain/tiers";
 import { t } from "@/lib/i18n/tr";
@@ -43,7 +43,8 @@ async function scoreAndFinalize(
         status,
         submitted_at: nowIso(),
         raw_score: s.rawScore,
-        weighted_score: s.weightedScore,
+        // Legacy column kept for compatibility; since ADR-019 it equals the plain score.
+        weighted_score: s.rawScore,
         score_percent: s.scorePercent,
         breakdown: s.breakdown,
       })
@@ -159,10 +160,10 @@ export async function computeAndStoreTiers(assessment: AssessmentRow) {
       .neq("status", "in_progress"),
   );
   const tiers = assignTiers(
+    // Ranked by correct answers only (ADR-019) — also re-ranks attempts scored before the change.
     submitted.map((a) => ({
       studentId: a.student_id,
-      weightedScore: a.weighted_score ?? 0,
-      rawScore: a.raw_score ?? 0,
+      score: a.raw_score ?? 0,
       submittedAt: a.submitted_at,
     })),
   );
@@ -177,7 +178,8 @@ export async function computeAndStoreTiers(assessment: AssessmentRow) {
             assessment_id: assessment.id,
             student_id: r.studentId,
             tier: r.tier,
-            weighted_score: r.weightedScore,
+            // Legacy column name; holds the plain score (ADR-019).
+            weighted_score: r.score,
             rank: r.rank,
           })),
         ),
@@ -190,10 +192,12 @@ export async function getResults(teacherId: string, assessmentId: string) {
   const { assessment } = await getOwnedAssessment(db(), teacherId, assessmentId);
   await finalizeExpiredAttempts(assessment);
   const tiers = assessment.type === "placement" ? await computeAndStoreTiers(assessment) : [];
-  const [members, attempts] = await Promise.all([
+  const [members, attempts, questions] = await Promise.all([
     getClassMembers(assessment.class_id),
     rows<AttemptRow>(await db().from("attempts").select("*").eq("assessment_id", assessmentId)),
+    getAssessmentQuestions(assessmentId),
   ]);
+  const maxScore = questions.length;
   const nameBy = new Map(members.map((m) => [m.id, m.fullName]));
   const attemptBy = new Map(attempts.map((a) => [a.student_id, a]));
   const tierBy = new Map(tiers.map((r) => [r.studentId, r]));
@@ -205,13 +209,13 @@ export async function getResults(teacherId: string, assessmentId: string) {
       rank: tierBy.get(a.student_id)?.rank ?? 0,
       tier: tierBy.get(a.student_id)?.tier ?? null,
       rawScore: a.raw_score ?? 0,
-      weightedScore: a.weighted_score ?? 0,
-      scorePercent: Number(a.score_percent ?? 0),
+      // From the correct-answer count, so attempts stored with the old weighted % read correctly.
+      scorePercent: percentOf(a.raw_score ?? 0, maxScore),
       breakdown: a.breakdown,
       violationCount: a.violation_count,
       autoSubmitted: a.status === "auto_submitted",
     }))
-    .sort((x, y) => (x.rank || 999) - (y.rank || 999) || y.weightedScore - x.weightedScore);
+    .sort((x, y) => (x.rank || 999) - (y.rank || 999) || y.rawScore - x.rawScore);
   const didNotTake = members.filter(
     (m) => !attemptBy.get(m.id) || attemptBy.get(m.id)?.status === "in_progress",
   );
@@ -223,9 +227,10 @@ export async function getResults(teacherId: string, assessmentId: string) {
       topicId: assessment.topic_id,
       type: assessment.type,
     },
+    maxScore,
     results,
     didNotTake: didNotTake.map((m) => ({ studentId: m.id, fullName: m.fullName })),
-    summary: summarizeScores(results.map((r) => r.weightedScore)),
+    summary: summarizeScores(results.map((r) => r.rawScore)),
   };
 }
 

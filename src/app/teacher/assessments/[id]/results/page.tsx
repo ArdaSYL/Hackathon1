@@ -32,7 +32,7 @@ export default async function ResultsPage({
         }
       />
       <div className="flex flex-col gap-6">
-        <ResultsSummary summary={data.summary} />
+        <ResultsSummary summary={data.summary} maxScore={data.maxScore} />
         <ResultsTable rows={data.results} />
         <DidNotTakeList students={data.didNotTake} />
       </div>

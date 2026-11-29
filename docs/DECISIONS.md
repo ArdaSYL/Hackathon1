@@ -136,3 +136,12 @@ Format: **ADR-NNN — Başlık** · Tarih · Karar · Gerekçe. Spesifikasyondan
 - Mock demo kısayolu: `MOCK_STT=true` iken "Demo kayıtlarını kullan" butonu her grup üyesi için `audio<AdSoyad><rakam>.m4a` adlı sahte kayıt (`mock://` yolu) oluşturur; gerçek ses yüklemeden uçtan uca demo yapılabilir (H-07). `mock://` kayıtlar gerçek STT ile işlenmeye çalışılırsa anlaşılır hata verilir.
 - İstemci orkestrasyonu en fazla 2 paralel transkript isteği atar; hepsi bitince otomatik `evaluate` çağırır. Her transkript isteği `maxDuration = 60`.
 - Grup önizleme sunucuda her zaman `(groupSize, seed)`'den yeniden hesaplanır; istemcinin gönderdiği grup listesine güvenilmez.
+
+## ADR-019 — Serbest test uzunluğu ve ağırlıksız puanlama
+
+- **Tarih:** 2026-11-29
+- **Karar:** Sıralama testindeki 10 kolay + 10 orta + 10 zor = 30 soru kuralı kaldırıldı. Öğretmen istediği sayıda ve karışımda soru seçer; tek kural en az 1 soru ve aynı sorunun iki kez seçilmemesi (`validateAssessmentComposition`, sıralama ve son test için ortak).
+- **Karar:** Zorluk ağırlıkları (kolay 1, orta 2, zor 3) kaldırıldı. Puan = doğru cevap sayısı; `scorePercent = doğru / soru sayısı × 100`. Dilim sıralaması ve gruplama bu puanı kullanır; eşitlikte erken teslim önde. Zorluk bazında D/Y/B dökümü öğretmene bilgi olarak gösterilmeye devam eder.
+- **Gerekçe:** Öğretmen testin uzunluğuna kendisi karar vermek istiyor; ağırlıklı puan öğrenci ve öğretmen için anlaşılması zor.
+- **Veritabanı:** Şema değişmedi (migration yok). `attempts.weighted_score` ve `student_tiers.weighted_score` sütunları uyumluluk için duruyor ve artık düz puanı yazıyor. Eski kayıtlar için sonuç sayfası yüzdeyi `raw_score`'dan yeniden hesaplar; dilimler sonuç ve grup önizleme sayfalarında `raw_score`'dan yeniden hesaplanıp kaydedilir.
+- **Grup dengesi:** Puan ölçeği artık test uzunluğuna bağlı olduğu için denge etiketi mutlak puan yerine maksimum puanın payıyla hesaplanır (≤ 3/60 = %5 çok dengeli, ≤ 8/60 ≈ %13,3 dengeli; eski 60 puanlık ölçekteki 3 ve 8 puanın tam karşılığı).

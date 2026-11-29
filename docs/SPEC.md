@@ -52,7 +52,7 @@
 
 **Çözüm (akış):**
 1. Öğretmen sanal sınıf ve konu açar; öğrenciler katılım koduyla katılır.
-2. Öğretmen **30 soruluk sıralama (yerleştirme) testi** uygular: 10 kolay + 10 orta + 10 zor. Test eşzamanlı yapılır, sekme değiştirme izlenir.
+2. Öğretmen **sıralama (yerleştirme) testi** uygular; soru sayısını ve zorluk karışımını öğretmen belirler (ADR-019). Test eşzamanlı yapılır, sekme değiştirme izlenir.
 3. Test otomatik puanlanır. **Sonuçlar öğrencilere gösterilmez**; sadece gruplama için kullanılır.
 4. Sistem sınıf mevcuduna ve konu zorluğuna göre **2–5 kişilik heterojen (dengeli) gruplar** oluşturur: her grupta üst dilimden ve ortalama altından öğrenci bulunur. Gruplar yeniden karıştırılabilir.
 5. Grup, öğretmenin verdiği materyallerle konuyu çalışır ve **Zoom** üzerinde 30–40 dakikalık bir görüşmede birbirine anlatır / kısa sunum yapar.
@@ -196,7 +196,7 @@ ID'ler tam gereksinim dokümanıyla aynıdır (Ek A). `H-` ile başlayanlar hack
 |---|---|---|
 | QB-01 | Öğretmen yalnızca metin içeren çoktan seçmeli (tek doğru) soru oluşturabilmelidir; demo için sorular seed edilebilir. | 5 şık (A–E) |
 | QB-02 | Her soruya zorluk seviyesi (kolay/orta/zor), konu ve doğru cevap atanması zorunlu olmalıdır. | |
-| QB-05 | Sıralama testi: 10 kolay + 10 orta + 10 zor = 30 soru kuralı sistem tarafından doğrulanmalıdır; kural sağlanmadan test yayınlanamamalıdır. | Hata mesajı hangi zorlukta kaç soru eksik/fazla olduğunu söylemeli |
+| QB-05 | Test uzunluğunu ve zorluk karışımını öğretmen belirler (ADR-019): en az 1 soru, aynı soru iki kez seçilemez. | Eski 10/10/10 = 30 soru kuralı kaldırıldı |
 | QB-07 | Öğretmen test için süre limiti belirleyebilmelidir. | Varsayılan 40 dk |
 
 ### 5.4 Eşzamanlı Sınav
@@ -275,7 +275,7 @@ ID'ler tam gereksinim dokümanıyla aynıdır (Ek A). `H-` ile başlayanlar hack
 |---|---|
 | AI-10 | Birden fazla grupta tekrar eden kavram yanılgıları birleştirilip "Ortak Kavram Yanılgıları" raporu olarak öğretmene sunulmalıdır. |
 | SEC-04 | Her ihlal zaman damgası, süresi ve o anki soru numarası ile loglanmalı; öğretmen ihlal detayını görebilmelidir. |
-| POST-03 | Son test mevcut test motoru ile (`type = 'post'`, 10/10/10 kuralı olmadan) uygulanır; sonucu sıralama testiyle karşılaştırılarak öğrenme kazanımı hesaplanır: `gain = (post% - pre%)`, ayrıca normalize `(post - pre) / (100 - pre)`. Son test puanı puan tablosuna eklenir. |
+| POST-03 | Son test mevcut test motoru ile (`type = 'post'`) uygulanır; sonucu sıralama testiyle karşılaştırılarak öğrenme kazanımı hesaplanır: `gain = (post% - pre%)`, ayrıca normalize `(post - pre) / (100 - pre)`. Son test puanı puan tablosuna eklenir. |
 
 ---
 
@@ -518,14 +518,14 @@ Tüm tablolarda RLS **açık**. Varsayılan: hiçbir şeye izin yok. Politikalar
 
 Hepsi `src/lib/domain/` altında **saf fonksiyon + Vitest testi** olarak yazılacak.
 
-### 8.1 Sıralama testi doğrulaması (QB-05) — `validatePlacementComposition(questions)`
-- Tam 30 soru, `easy=10, medium=10, hard=10`.
-- Dönüş: `{ ok: true } | { ok: false, errors: string[] }` — Türkçe mesajlar: "Kolay: 8/10 (2 eksik)", "Zor: 12/10 (2 fazla)".
-- `post` tipi testlerde bu kural uygulanmaz (en az 1 soru yeterli).
+### 8.1 Test doğrulaması (QB-05, ADR-019) — `validateAssessmentComposition(questions)`
+- Sıralama ve son test için aynı kural: **en az 1 soru**, aynı soru iki kez yok. Uzunluk ve zorluk karışımı serbest.
+- Dönüş: `{ ok: true } | { ok: false, errors: string[] }` — Türkçe mesajlar: "Test için en az 1 soru seçilmeli.", "Aynı soru birden fazla kez seçilmiş."
 
 ### 8.2 Puanlama (EVL-01, EVL-03) — `scoreAttempt(questions, answers)`
-- Ağırlıklar: `easy=1, medium=2, hard=3` → maksimum ağırlıklı puan 60 (10×1 + 10×2 + 10×3). Ağırlıklar `SCORING_WEIGHTS` sabitinde.
-- Çıktı: `rawScore` (doğru sayısı), `weightedScore`, `scorePercent = weightedScore / maxWeighted * 100`, `breakdown` (zorluk başına doğru/yanlış/boş).
+- **Ağırlık yok (ADR-019):** her doğru cevap 1 puan, zorluktan bağımsız. Puan = doğru sayısı.
+- Çıktı: `rawScore` (doğru sayısı = puan), `maxScore` (soru sayısı), `scorePercent = rawScore / maxScore * 100`, `breakdown` (zorluk başına doğru/yanlış/boş; sadece bilgi amaçlı).
+- DB'deki `weighted_score` sütunları uyumluluk için duruyor ve artık düz puanı (doğru sayısını) tutar.
 - Boş = cevaplanmamış veya `selected_index` null. Yanlış cezası yok.
 
 ### 8.3 Sınav akışı (EXM-02..05)
@@ -542,7 +542,7 @@ Hepsi `src/lib/domain/` altında **saf fonksiyon + Vitest testi** olarak yazıla
 
 ### 8.5 Dilimleme (EVL-05) — `assignTiers(results)`
 - Sadece teslim edilmiş (submitted/auto_submitted) attempt'ler.
-- `weightedScore`'a göre büyükten küçüğe sırala; eşitlikte `rawScore` büyük olan, sonra `submitted_at` erken olan önde.
+- Puana (doğru sayısı) göre büyükten küçüğe sırala; eşitlikte `submitted_at` erken olan önde.
 - N öğrenci için: ilk `ceil(N/3)` → `high`, son `ceil(N/3)` → `low` (high ile çakışmayacak şekilde), kalanlar → `mid`. N=1 → high; N=2 → high, low.
 - Teste girmeyen öğrenciler: MVP'de **gruplamaya `mid` dilimiyle dahil edilir** ve öğretmen ekranında "Teste girmedi" etiketiyle gösterilir. (Karar DECISIONS.md'ye.)
 
@@ -552,13 +552,13 @@ Hepsi `src/lib/domain/` altında **saf fonksiyon + Vitest testi** olarak yazıla
 - Sonuç her zaman `2..5` aralığında ve `<= n`. Gerekçe metni de dön: "24 öğrenci, orta zorluk → 4 kişilik 6 grup önerildi."
 
 ### 8.7 Dengeli gruplama (MTC-03, 05, 06) — `buildGroups(students, groupSize, seed)`
-Girdi: `[{studentId, weightedScore, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik için `seed`.
+Girdi: `[{studentId, score, tier}]`, grup büyüklüğü `k`, tekrarlanabilirlik için `seed`.
 1. `G = max(1, floor(N / k))` grup sayısı.
-2. Öğrencileri `weightedScore`'a göre büyükten küçüğe sırala. **Aynı dilim içinde seed'li rastgele karıştırma** uygula (yeniden karıştırmanın farklı sonuç vermesi için; dilim sırası korunur).
+2. Öğrencileri puana (`score`, doğru sayısı) göre büyükten küçüğe sırala. **Aynı dilim içinde seed'li rastgele karıştırma** uygula (yeniden karıştırmanın farklı sonuç vermesi için; dilim sırası korunur).
 3. **Snake-draft:** 1. tur grup 1→G, 2. tur G→1, 3. tur 1→G ... `G*k` öğrenci yerleşene kadar.
 4. **Artanlar** (`N mod k` adet, en düşük puanlılar): her birini o anki **ortalaması en düşük** gruba ekle (grup büyüklüğü `k+1`'i geçmesin; geçecekse bir sonraki en düşük ortalamalı gruba).
 5. **Kısıt kontrolü:** her grupta en az bir `high` ve bir `low` var mı? Yoksa ve mümkünse, aynı dilimden iki öğrenciyi gruplar arasında takas eden basit bir onarım adımı uygula (ör. iki `high` olan gruptan bir `high`'ı, `high`'ı olmayan grubun bir `mid`'i ile takas et). Mümkün değilse (ör. çok az öğrenci) uyarı dön.
-6. `balanceDelta = max(grup ort.) - min(grup ort.)` hesapla.
+6. `balanceDelta = max(grup ort.) - min(grup ort.)` hesapla. Etiket (`balanceLabel(delta, maxScore)`) test uzunluğuna göre: fark ≤ maks. puanın 3/60'ı (%5) → çok dengeli, ≤ 8/60'ı (~%13,3) → dengeli, üstü → dengesiz.
 7. Çıktı: `{ groups: [{name:"Grup 1", members:[...], avgScore}], balanceDelta, warnings: string[] }`.
 - **Testler:** 27 öğrenci + k=4 → 6 grup, tek kişilik grup yok, toplam 27; 5 öğrenci + k=4 → 1 grup 5 kişi; her grupta high+low (mümkünse); aynı seed → aynı sonuç; farklı seed → (genelde) farklı sonuç; balanceDelta makul (rastgele dağıtımdan küçük).
 - Öğretmen "Yeniden Karıştır" → yeni seed ile tekrar çalıştır, `draft` olarak kaydet. "Onayla ve Yayınla" → `published`, aynı konudaki önceki published run'lar `archived`.
@@ -805,12 +805,12 @@ Her sayfa için: yükleniyor (skeleton), boş durum (EmptyState + yönlendirici 
 2. **`/teacher/classes/new`** — sınıf oluşturma formu.
 3. **`/teacher/classes/[classId]`** — sekmeler: *Öğrenciler* (liste, katılım kodu kutusu + kopyala + davet linki, çıkarma), *Konular* (liste + yeni konu formu: başlık, zorluk, ana kavramlar (etiket girişi), materyal özeti, materyal linkleri), *Puan Tablosu*.
 4. **`/teacher/topics/[topicId]`** — konu ana ekranı, adım göstergesi: **Sorular → Sıralama Testi → Gruplar → Oturumlar**.
-   - *Sorular* sekmesi: soru listesi (zorluk filtresi + sayaçlar "Kolay 10/10 · Orta 8/10 · Zor 10/10"), soru ekleme/düzenleme formu (metin, 5 şık, doğru şık radyo, zorluk).
-   - *Testler* sekmesi: "Sıralama Testi Oluştur" → soruları seç (veya "Tüm soruları otomatik seç: 10/10/10") → doğrulama sonucu → süre → Yayınla. Test kartlarında durum ve aksiyonlar (Başlat, Canlı İzle, Kapat, Sonuçlar).
+   - *Sorular* sekmesi: soru listesi (zorluk filtresi + sayaçlar "Kolay: 12 · Orta: 8 · Zor: 10"), soru ekleme/düzenleme formu (metin, 5 şık, doğru şık radyo, zorluk).
+   - *Testler* sekmesi: "Sıralama Testi Oluştur" → soruları seç (istediğin sayıda; "Tüm soruları seç" / "Seçimi temizle") → doğrulama sonucu → süre → Yayınla. Test kartlarında durum ve aksiyonlar (Başlat, Canlı İzle, Kapat, Sonuçlar).
    - *Gruplar* sekmesi: gruplama ekranına link + yayınlanmış grupların listesi.
    - *Oturumlar* sekmesi: grup başına oturum listesi + durum rozeti.
 5. **`/teacher/assessments/[id]/monitor`** — Canlı izleme: üstte test adı, büyük geri sayım, Kapat butonu; öğrenci kartları ızgarası (ad, durum rozeti, ilerleme çubuğu x/30, kırmızı ihlal rozeti — ihlal artınca kart kısa süre vurgulanır). Supabase Realtime (attempts + violations) ile canlı; bağlantı yoksa 3 sn polling.
-6. **`/teacher/assessments/[id]/results`** — tablo: sıra, ad, doğru sayısı, ağırlıklı puan, %; zorluk bazında D/Y/B; dilim rozeti (Üst/Orta/Alt); ihlal sayısı; "Teste girmedi" listesi; özet kutusu (ortalama, medyan, en yüksek/düşük). Buton: "Grupları Oluştur →".
+6. **`/teacher/assessments/[id]/results`** — tablo: sıra, ad, puan (doğru sayısı), %; zorluk bazında D/Y/B; dilim rozeti (Üst/Orta/Alt); ihlal sayısı; "Teste girmedi" listesi; özet kutusu (ortalama, medyan, en yüksek/düşük). Buton: "Grupları Oluştur →".
 7. **`/teacher/topics/[topicId]/grouping`** — grup büyüklüğü seçici (2–5, öneri işaretli + gerekçe metni), "Yeniden Karıştır", denge göstergesi (balanceDelta + yorum: "Gruplar çok dengeli / dengeli / dengesiz"), grup kartları (üye adları + dilim noktası: yeşil=üst, sarı=orta, kırmızı=alt — sadece öğretmene), uyarılar, "Onayla ve Yayınla".
 8. **`/teacher/sessions/[sessionId]`** — oturum ekranı, 3 adım:
    - **Yükle:** sürükle-bırak çoklu dosya (m4a, mp3, wav, webm, ogg; boyut kontrolü), Storage'a doğrudan yükleme + ilerleme çubuğu. Kısa yardım kutusu: "Zoom'da Ayarlar > Kayıt > 'Record a separate audio file for each participant' açık olmalı; kayıt klasöründeki Audio Record klasörünü yükleyin."
@@ -1136,7 +1136,7 @@ QB-01 [Must] Öğretmen çoktan seçmeli (4–5 şık, tek doğru) soru oluştur
 QB-02 [Must] Her soruya zorluk seviyesi (kolay/orta/zor), konu ve doğru cevap atanması zorunlu olmalıdır.
 QB-03 [Must] Sorular metin ve görsel (resim) içerebilmelidir.
 QB-04 [Must] Matematiksel ifadeler için LaTeX/MathML desteği olmalıdır.
-QB-05 [Must] Sıralama (yerleştirme) testi şablonu: 10 kolay + 10 orta + 10 zor = 30 soru kuralı sistem tarafından doğrulanmalıdır; kural sağlanmadan test yayınlanamamalıdır.
+QB-05 [Must] Test uzunluğunu ve zorluk karışımını öğretmen belirler; sistem sadece en az 1 soru ve tekrar eden soru olmamasını doğrular (ADR-019, eski 10/10/10 kuralının yerine).
 QB-06 [Must] Sorular soru bankasında saklanmalı ve farklı testlerde yeniden kullanılabilmelidir.
 QB-07 [Must] Öğretmen test için süre limiti belirleyebilmelidir.
 QB-08 [Must] Öğretmen testi taslak olarak kaydedip daha sonra yayınlayabilmelidir.

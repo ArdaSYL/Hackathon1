@@ -128,6 +128,8 @@ export const FORBIDDEN_STUDENT_KEYS = [
   "rawScore",
   "weighted_score",
   "weightedScore",
+  "score",
+  "maxScore",
   "score_percent",
   "scorePercent",
   "breakdown",

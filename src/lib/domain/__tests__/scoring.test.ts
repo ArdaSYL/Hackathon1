@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCORING_WEIGHTS, scoreAttempt } from "../scoring";
+import { percentOf, scoreAttempt } from "../scoring";
 import type { QuestionForScoring } from "../types";
 
 const questions: QuestionForScoring[] = [
@@ -20,17 +20,22 @@ const questions: QuestionForScoring[] = [
   })),
 ];
 
-describe("scoreAttempt (EVL-01/03)", () => {
-  it("weights are 1/2/3 with max 60", () => {
-    expect(SCORING_WEIGHTS).toEqual({ easy: 1, medium: 2, hard: 3 });
+describe("scoreAttempt (EVL-01/03, ADR-019)", () => {
+  it("one point per correct answer; max = number of questions", () => {
     const all = questions.map((q) => ({ questionId: q.id, selectedIndex: q.correctIndex }));
-    const r = scoreAttempt(questions, all);
-    expect(r).toMatchObject({
+    expect(scoreAttempt(questions, all)).toMatchObject({
       rawScore: 30,
-      weightedScore: 60,
-      maxWeighted: 60,
+      maxScore: 30,
       scorePercent: 100,
     });
+  });
+
+  it("difficulty does not change the points", () => {
+    const oneEasy = scoreAttempt(questions, [{ questionId: "e0", selectedIndex: 0 }]);
+    const oneHard = scoreAttempt(questions, [{ questionId: "h0", selectedIndex: 2 }]);
+    expect(oneEasy.rawScore).toBe(1);
+    expect(oneHard.rawScore).toBe(1);
+    expect(oneEasy.scorePercent).toBe(oneHard.scorePercent);
   });
 
   it("counts correct / wrong / blank per difficulty; no penalty", () => {
@@ -43,18 +48,34 @@ describe("scoreAttempt (EVL-01/03)", () => {
     ];
     const r = scoreAttempt(questions, answers);
     expect(r.rawScore).toBe(3);
-    expect(r.weightedScore).toBe(1 + 2 + 3);
     expect(r.scorePercent).toBe(10);
     expect(r.breakdown.easy).toEqual({ correct: 1, wrong: 1, blank: 8 });
     expect(r.breakdown.medium).toEqual({ correct: 1, wrong: 0, blank: 9 });
     expect(r.breakdown.hard).toEqual({ correct: 1, wrong: 0, blank: 9 });
   });
 
+  it("works for tests of any length", () => {
+    const short = questions.slice(0, 4);
+    const r = scoreAttempt(short, [
+      { questionId: "e0", selectedIndex: 0 },
+      { questionId: "e1", selectedIndex: 0 },
+      { questionId: "e2", selectedIndex: 4 },
+    ]);
+    expect(r).toMatchObject({ rawScore: 2, maxScore: 4, scorePercent: 50 });
+  });
+
   it("empty answers → zero", () => {
-    expect(scoreAttempt(questions, []).weightedScore).toBe(0);
+    expect(scoreAttempt(questions, []).rawScore).toBe(0);
   });
 
   it("ignores answers to unknown questions", () => {
     expect(scoreAttempt(questions, [{ questionId: "x", selectedIndex: 0 }]).rawScore).toBe(0);
+  });
+});
+
+describe("percentOf", () => {
+  it("rounds to 2 decimals and handles an empty test", () => {
+    expect(percentOf(1, 3)).toBe(33.33);
+    expect(percentOf(0, 0)).toBe(0);
   });
 });

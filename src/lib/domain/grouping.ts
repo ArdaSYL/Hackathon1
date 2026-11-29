@@ -5,7 +5,7 @@ import type { Tier } from "./types";
 
 export interface GroupingStudent {
   studentId: string;
-  weightedScore: number;
+  score: number;
   tier: Tier;
 }
 
@@ -24,7 +24,7 @@ export interface GroupingResult<S extends GroupingStudent = GroupingStudent> {
 const TIER_ORDER: Tier[] = ["high", "mid", "low"];
 
 const avg = (xs: readonly GroupingStudent[]) =>
-  xs.length ? xs.reduce((s, x) => s + x.weightedScore, 0) / xs.length : 0;
+  xs.length ? xs.reduce((s, x) => s + x.score, 0) / xs.length : 0;
 const count = (xs: readonly GroupingStudent[], tier: Tier) =>
   xs.filter((x) => x.tier === tier).length;
 
@@ -49,7 +49,7 @@ export function buildGroups<S extends GroupingStudent>(
   for (const tier of TIER_ORDER) {
     const inTier = students
       .filter((s) => s.tier === tier)
-      .sort((a, b) => b.weightedScore - a.weightedScore);
+      .sort((a, b) => b.score - a.score);
     ordered.push(...shuffle(inTier, rng));
   }
 
@@ -127,9 +127,18 @@ function repairTier<S extends GroupingStudent>(buckets: S[][], tier: Tier) {
 
 export type BalanceLabel = "veryGood" | "good" | "bad";
 
-/** Interpretation of balanceDelta on the 0–60 weighted scale (shown to the teacher). */
-export function balanceLabel(balanceDelta: number): BalanceLabel {
-  if (balanceDelta <= 3) return "veryGood";
-  if (balanceDelta <= 8) return "good";
+/**
+ * Interpretation of balanceDelta (shown to the teacher). Scores are correct-answer counts and
+ * tests can be any length (ADR-019), so the thresholds are a share of the maximum score —
+ * exactly the old 3 and 8 points on the 60-point scale (5% and ~13.3%).
+ */
+const VERY_GOOD_SHARE = 3 / 60;
+const GOOD_SHARE = 8 / 60;
+
+export function balanceLabel(balanceDelta: number, maxScore: number): BalanceLabel {
+  // Tiny epsilon so ratios like 4/30 that equal 8/60 are not lost to floating point.
+  const share = maxScore > 0 ? balanceDelta / maxScore - 1e-9 : 0;
+  if (share <= VERY_GOOD_SHARE) return "veryGood";
+  if (share <= GOOD_SHARE) return "good";
   return "bad";
 }

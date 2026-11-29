@@ -14,12 +14,12 @@ import type {
   GroupMemberRow,
   GroupRow,
   ProfileRow,
-  StudentTierRow,
   TopicRow,
 } from "@/types/db";
 import { check, row, rows } from "../db";
 import { getOwnedGroupingRun, getOwnedTopic } from "../ownership";
 import { getClassMembers } from "./classes";
+import { getAssessmentQuestions } from "./assessments";
 import { computeAndStoreTiers } from "./exam";
 
 const db = () => createAdminClient();
@@ -42,37 +42,34 @@ async function getCandidates(topic: TopicRow) {
   );
   const source = placements.find((p) => p.status === "closed") ?? placements[0];
   if (!source) throw new ApiError("conflict", t.grouping.noResults);
-  let tiers = rows<StudentTierRow>(
-    await db().from("student_tiers").select("*").eq("assessment_id", source.id),
-  );
-  if (!tiers.length) {
-    await computeAndStoreTiers(source);
-    tiers = rows<StudentTierRow>(
-      await db().from("student_tiers").select("*").eq("assessment_id", source.id),
-    );
-  }
-  const members = await getClassMembers(topic.class_id);
-  const tierBy = new Map(tiers.map((r) => [r.student_id, r]));
-  const median = summarizeScores(tiers.map((r) => r.weighted_score)).median;
+  // Always re-rank from the stored correct-answer counts (ADR-019), so tiers saved under the old
+  // weighted scoring are refreshed too. Idempotent: replaces this test's student_tiers rows.
+  const [tiers, members, questions] = await Promise.all([
+    computeAndStoreTiers(source),
+    getClassMembers(topic.class_id),
+    getAssessmentQuestions(source.id),
+  ]);
+  const tierBy = new Map(tiers.map((r) => [r.studentId, r]));
+  const median = summarizeScores(tiers.map((r) => r.score)).median;
   const candidates: GroupingCandidate[] = members.map((m) => {
     const tr = tierBy.get(m.id);
     return tr
       ? {
           studentId: m.id,
           fullName: m.fullName,
-          weightedScore: tr.weighted_score,
+          score: tr.score,
           tier: tr.tier,
           didNotTake: false,
         }
       : {
           studentId: m.id,
           fullName: m.fullName,
-          weightedScore: median,
+          score: median,
           tier: DID_NOT_TAKE_TIER,
           didNotTake: true,
         };
   });
-  return { source, candidates };
+  return { source, candidates, maxScore: questions.length };
 }
 
 export async function previewGrouping(
@@ -81,7 +78,7 @@ export async function previewGrouping(
   opts: { groupSize?: number; seed?: number },
 ) {
   const { topic } = await getOwnedTopic(db(), teacherId, topicId);
-  const { source, candidates } = await getCandidates(topic);
+  const { source, candidates, maxScore } = await getCandidates(topic);
   const suggestion = suggestGroupSize(candidates.length, topic.difficulty);
   const groupSize = opts.groupSize ?? suggestion.size;
   const seed = opts.seed ?? randomSeed();
@@ -89,6 +86,7 @@ export async function previewGrouping(
   return {
     topic: { id: topic.id, title: topic.title, difficulty: topic.difficulty },
     sourceAssessmentId: source.id,
+    maxScore,
     suggestion,
     groupSize,
     seed,

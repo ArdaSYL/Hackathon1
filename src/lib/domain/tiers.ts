@@ -2,8 +2,8 @@ import type { Tier } from "./types";
 
 export interface TierInput {
   studentId: string;
-  weightedScore: number;
-  rawScore: number;
+  /** Points = number of correct answers (ADR-019). */
+  score: number;
   /** ISO string or epoch ms; earlier submission wins ties. */
   submittedAt: string | number | null;
 }
@@ -21,8 +21,7 @@ function toMs(v: string | number | null): number {
 export function rankResults<T extends TierInput>(results: readonly T[]): T[] {
   return [...results].sort(
     (a, b) =>
-      b.weightedScore - a.weightedScore ||
-      b.rawScore - a.rawScore ||
+      b.score - a.score ||
       toMs(a.submittedAt) - toMs(b.submittedAt) ||
       a.studentId.localeCompare(b.studentId),
   );

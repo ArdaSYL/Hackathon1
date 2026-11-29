@@ -127,7 +127,7 @@ export const t = {
     correct: "Doğru şık",
     difficulty: "Zorluk",
     empty: "Henüz soru yok.",
-    counter: (label: string, n: number, target: number) => `${label} ${n}/${target}`,
+    counter: (label: string, n: number) => `${label}: ${n}`,
     filterAll: "Tümü",
     deleteConfirm: "Bu soru silinsin mi?",
     inUse: "Bu soru bir testte kullanıldığı için silinemez.",
@@ -135,7 +135,8 @@ export const t = {
   assessments: {
     title: "Testler",
     createPlacement: "Sıralama Testi Oluştur",
-    autoSelect: "Tüm soruları otomatik seç: 10/10/10",
+    selectAll: "Tüm soruları seç",
+    clearSelection: "Seçimi temizle",
     selected: (n: number) => `${n} soru seçildi`,
     duration: "Süre (dakika)",
     testTitle: "Test adı",
@@ -152,14 +153,8 @@ export const t = {
       live: "Canlı",
       closed: "Kapandı",
     },
-    validationOk: "Kompozisyon geçerli: 10 kolay, 10 orta, 10 zor.",
-    composition: (label: string, n: number, target: number) => {
-      if (n < target) return `${label}: ${n}/${target} (${target - n} eksik)`;
-      if (n > target) return `${label}: ${n}/${target} (${n - target} fazla)`;
-      return `${label}: ${n}/${target}`;
-    },
-    totalMismatch: (n: number) => `Toplam soru sayısı 30 olmalı (şu an ${n}).`,
-    postNeedsQuestion: "Son test için en az 1 soru seçilmeli.",
+    validationOk: (n: number) => `Test yayınlanabilir: ${n} soru.`,
+    needsQuestion: "Test için en az 1 soru seçilmeli.",
     duplicateQuestion: "Aynı soru birden fazla kez seçilmiş.",
     onlyPublishedCanStart: "Sadece yayınlanmış testler başlatılabilir.",
     defaultTitle: (topic: string) => `${topic} — Sıralama Testi`,
@@ -207,8 +202,7 @@ export const t = {
     title: "Sonuçlar",
     rank: "Sıra",
     student: "Öğrenci",
-    correct: "Doğru",
-    weighted: "Ağırlıklı puan",
+    correct: "Puan (doğru sayısı)",
     percent: "%",
     breakdown: "Kolay / Orta / Zor (D-Y-B)",
     tier: "Dilim",

@@ -120,7 +120,7 @@ async function main(db: SupabaseClient) {
           violation_count: i === 2 ? 2 : 0,
           fullscreen_supported: true,
           raw_score: s.rawScore,
-          weighted_score: s.weightedScore,
+          weighted_score: s.rawScore, // legacy column = plain score (ADR-019)
           score_percent: s.scorePercent,
           breakdown: s.breakdown,
         })
@@ -162,7 +162,7 @@ async function main(db: SupabaseClient) {
           .select("id"),
         "violations",
       );
-    results.push({ studentId, weightedScore: s.weightedScore, rawScore: s.rawScore, submittedAt });
+    results.push({ studentId, score: s.rawScore, submittedAt });
   }
   const tiers = assignTiers(results);
   await q(
@@ -178,7 +178,7 @@ async function main(db: SupabaseClient) {
           assessment_id: assessment.id,
           student_id: r.studentId,
           tier: r.tier,
-          weighted_score: r.weightedScore,
+          weighted_score: r.score, // legacy column = plain score (ADR-019)
           rank: r.rank,
         })),
       )
@@ -189,7 +189,7 @@ async function main(db: SupabaseClient) {
 
   // grouping (groups of 4 to match the 4 mock fixtures) -----------------------
   const grouping = buildGroups(
-    tiers.map((r) => ({ studentId: r.studentId, weightedScore: r.weightedScore, tier: r.tier })),
+    tiers.map((r) => ({ studentId: r.studentId, score: r.score, tier: r.tier })),
     4,
     7,
   );

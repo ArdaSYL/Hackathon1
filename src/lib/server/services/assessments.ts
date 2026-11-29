@@ -64,7 +64,7 @@ export async function createAssessment(
   }
   const byId = new Map(qs.map((q) => [q.id, q]));
   const ordered = input.questionIds.map((id) => byId.get(id)!);
-  const composition = validateAssessmentComposition(input.type, ordered);
+  const composition = validateAssessmentComposition(ordered);
   if (input.publish && !composition.ok)
     throw new ApiError("invalid_input", composition.errors.join(" · "));
 
@@ -100,7 +100,7 @@ export async function publishAssessment(teacherId: string, assessmentId: string)
   const { assessment } = await getOwnedAssessment(db(), teacherId, assessmentId);
   if (assessment.status !== "draft") throw new ApiError("conflict", t.common.genericError);
   const qs = await getAssessmentQuestions(assessmentId);
-  const composition = validateAssessmentComposition(assessment.type, qs);
+  const composition = validateAssessmentComposition(qs);
   if (!composition.ok) throw new ApiError("invalid_input", composition.errors.join(" · "));
   return row<AssessmentRow>(
     await db()

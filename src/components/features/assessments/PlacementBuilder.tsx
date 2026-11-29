@@ -2,11 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, Card, Input } from "@/components/ui";
-import {
-  autoSelectPlacement,
-  countByDifficulty,
-  validatePlacementComposition,
-} from "@/lib/domain/composition";
+import { countByDifficulty, validateAssessmentComposition } from "@/lib/domain/composition";
 import { t } from "@/lib/i18n/tr";
 import { QuestionCounters } from "../questions/QuestionCounters";
 import type { QuestionItem } from "../questions/QuestionList";
@@ -17,7 +13,7 @@ export interface PlacementDraft {
   questionIds: string[];
 }
 
-/** Question picker + live QB-05 validation + title/duration + publish (SPEC §12.2/4). */
+/** Question picker (any length, ADR-019) + live validation + title/duration + publish (SPEC §12.2/4). */
 export function PlacementBuilder({
   questions,
   defaultTitle,
@@ -36,7 +32,7 @@ export function PlacementBuilder({
     () => questions.filter((q) => selected.includes(q.id)),
     [questions, selected],
   );
-  const validation = validatePlacementComposition(picked);
+  const validation = validateAssessmentComposition(picked);
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const draft = {
@@ -52,16 +48,24 @@ export function PlacementBuilder({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => setSelected(autoSelectPlacement(questions).map((q) => q.id))}
+          onClick={() => setSelected(questions.map((q) => q.id))}
         >
-          {t.assessments.autoSelect}
+          {t.assessments.selectAll}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!selected.length}
+          onClick={() => setSelected([])}
+        >
+          {t.assessments.clearSelection}
         </Button>
         <span className="text-sm text-muted">{t.assessments.selected(selected.length)}</span>
         <QuestionCounters counts={countByDifficulty(picked)} />
       </div>
       <div role="status" className="text-sm">
         {validation.ok ? (
-          <Badge tone="success">{t.assessments.validationOk}</Badge>
+          <Badge tone="success">{t.assessments.validationOk(picked.length)}</Badge>
         ) : (
           <ul className="flex flex-col gap-1 text-danger">
             {validation.errors.map((e) => (

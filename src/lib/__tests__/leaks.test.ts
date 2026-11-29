@@ -29,7 +29,7 @@ describe("student-facing code never touches secret fields", () => {
   it("has files to check", () => expect(STUDENT_FACING.length).toBeGreaterThan(8));
   it.each(STUDENT_FACING.map((f) => [path.relative(ROOT, f), f]))("%s", (_rel, f) => {
     expect(read(f)).not.toMatch(
-      /correct_index|correctIndex|weighted_score|weightedScore|raw_score|score_percent|breakdown|\btier\b|student_tiers|evaluations|transcript_segments/,
+      /correct_index|correctIndex|weighted_score|weightedScore|raw_score|score_percent|maxScore|breakdown|\btier\b|student_tiers|evaluations|transcript_segments/,
     );
   });
 });
@@ -72,12 +72,11 @@ describe("no secret behind NEXT_PUBLIC_", () => {
 });
 
 describe("every API route authorises", () => {
-  const routes = src.filter(
-    (f) =>
-      f.replace(/\\/g, "/").includes("src/app/api/") &&
-      f.endsWith("route.ts") &&
-      !f.includes("/api/time/"),
-  );
+  const routes = src.filter((f) => {
+    // Normalise Windows separators before every path check.
+    const p = f.replace(/\\/g, "/");
+    return p.includes("src/app/api/") && p.endsWith("route.ts") && !p.includes("/api/time/");
+  });
   it.each(routes.map((f) => [path.relative(ROOT, f), f]))("%s", (_rel, f) => {
     expect(read(f)).toMatch(/requireTeacher\(|requireStudent\(|getCurrentProfile\(/);
   });
